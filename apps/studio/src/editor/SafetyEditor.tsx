@@ -17,13 +17,15 @@ import {
   type PlanPoint,
 } from '@evactis-3dworkflow/schema';
 import type { Viewer } from '@evactis-3dworkflow/viewer';
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type ProjectInfo } from '../api.ts';
 import type { Lang, Strings } from '../i18n.ts';
 import { Preview } from './Preview.tsx';
 import { SafetyExports } from './SafetyExportsBar.tsx';
 import { SafetyPlan, type Pick } from './SafetyPlan.tsx';
 import * as so from './safetyOps.ts';
+import type { SafetyStrings } from './safetyStrings.ts';
+import { sightings, type SceneSighting } from './sightlines.ts';
 import { SizeControl } from './SizeControl.tsx';
 import type { DocumentState, DocumentStore } from './store.ts';
 import { refusal } from './useDocument.ts';
@@ -251,6 +253,38 @@ export function SafetyEditor({
     selected?.kind === 'equipment'
       ? (env.equipment.find((e) => e.id === selected.id) ?? null)
       : null;
+  // "Show" in Also seen from: the sign drawn where it would appear, in the preview only
+  // (not added, not saved) until the author adds it or moves on.
+  const [trial, setTrial] = useState<{ itemId: string; at: SceneSighting } | null>(null);
+  useEffect(() => setTrial(null), [item?.id]);
+  const trialOn =
+    trial &&
+    item?.id === trial.itemId &&
+    !item.placements.some((p) => p.sceneId === trial.at.sceneId)
+      ? trial
+      : null;
+  const previewEnv = useMemo(() => {
+    if (!trialOn) return env;
+    const { sceneId: on, yaw, pitch } = trialOn.at;
+    return {
+      ...env,
+      equipment: env.equipment.map((e) =>
+        e.id === trialOn.itemId
+          ? {
+              ...e,
+              placements: [
+                ...e.placements,
+                {
+                  sceneId: on,
+                  position: { kind: 'spherical' as const, yaw, pitch },
+                  style: 'A' as const,
+                },
+              ],
+            }
+          : e,
+      ),
+    };
+  }, [env, trialOn]);
   const route =
     selected?.kind === 'route' ? (env.routes.find((r) => r.id === selected.id) ?? null) : null;
   const posting =
@@ -277,6 +311,16 @@ export function SafetyEditor({
     saveName(n);
   };
   const confirmation = () => ({ by: confirmName, at: new Date().toISOString() });
+
+  /** Turns the preview to a direction in a scene (switching scene first if needed). */
+  function showAt(look: { sceneId: string; yaw: number; pitch: number }) {
+    if (look.sceneId === sceneId)
+      void viewer.current?.lookAt({ yaw: look.yaw, pitch: look.pitch }, 400);
+    else {
+      pendingLook.current = look;
+      setSceneId(look.sceneId);
+    }
+  }
 
   /** Selecting an item brings its scene and floor into view in both panes. */
   function selectEquipment(id: string, from: 'list' | 'scene' | 'plan') {
@@ -667,10 +711,15 @@ export function SafetyEditor({
           {t.editor.placeAtCentre}
         </button>
       )}
+      {trialOn && trialOn.at.sceneId === sceneId && (
+        <p className="evx-hint" role="status" data-testid="trial-note">
+          {s.trialNote}
+        </p>
+      )}
       <div className="evx-safety-views">
         {scene && sceneId && mode !== 'package' && (
           <Preview
-            env={env}
+            env={previewEnv}
             sceneId={sceneId}
             editing
             selectedHotspot={item ? `${EQ}${item.id}` : null}
@@ -873,6 +922,24 @@ export function SafetyEditor({
             ))}
           </ul>
         </div>
+        <SeenFrom
+          env={env}
+          itemId={item.id}
+          s={s}
+          name={name}
+          onShow={(v) => {
+            setTrial({ itemId: item.id, at: v });
+            showAt(v);
+          }}
+          onAdd={(list) => {
+            setTrial(null);
+            edit(s.labels.placeEquipment, (d) => {
+              for (const v of list)
+                so.placeEquipmentInScene(d, item.id, v.sceneId, { yaw: v.yaw, pitch: v.pitch });
+            });
+            if (list[0]) showAt(list[0]);
+          }}
+        />
         <SizeControl
           label={s.signSize}
           hint={s.signSizeHint}
@@ -1380,5 +1447,87 @@ export function SafetyEditor({
         </aside>
       </div>
     </div>
+  );
+}
+
+/**
+ * Other scenes the selected item can be seen from (sightlines.ts): each one can be shown
+ * in the preview and added, or all at once. Suggestions only; nothing is added unasked.
+ */
+function SeenFrom({
+  env,
+  itemId,
+  s,
+  name,
+  onShow,
+  onAdd,
+}: {
+  env: Environment;
+  itemId: string;
+  s: SafetyStrings;
+  name: (x: Record<string, string> | undefined) => string;
+  onShow: (v: SceneSighting) => void;
+  onAdd: (list: SceneSighting[]) => void;
+}) {
+  const found = sightings(env, itemId);
+  const sceneName = (id: string) => name(env.scenes.find((x) => x.id === id)?.name);
+  return (
+    <section aria-labelledby="seen-from-title" className="grid gap-2" data-testid="seen-from">
+      <h3 id="seen-from-title" className="evx-subheading">
+        {s.seenFrom}
+      </h3>
+      <p className="evx-hint">
+        {found.blocker
+          ? s.seenFromBlocked[found.blocker]
+          : found.sightings.length
+            ? s.seenFromHint
+            : s.seenFromNone}
+      </p>
+      {found.sightings.length > 0 && (
+        <>
+          <ul className="grid gap-1 text-sm">
+            {found.sightings.map((v) => (
+              <li
+                key={v.sceneId}
+                className="flex flex-wrap items-center justify-between gap-2"
+                data-scene-id={v.sceneId}
+              >
+                <span>
+                  {sceneName(v.sceneId)}
+                  {v.distanceM !== undefined && (
+                    <span className="evx-hint"> · {s.metres(v.distanceM)}</span>
+                  )}
+                </span>
+                <span className="flex gap-1">
+                  <button
+                    type="button"
+                    className="evx-cta evx-cta--ghost evx-cta--small"
+                    aria-label={s.showIn(sceneName(v.sceneId))}
+                    onClick={() => onShow(v)}
+                  >
+                    {s.show}
+                  </button>
+                  <button
+                    type="button"
+                    className="evx-cta evx-cta--small"
+                    aria-label={s.addTo(sceneName(v.sceneId))}
+                    onClick={() => onAdd([v])}
+                  >
+                    {s.add}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="evx-cta evx-cta--ghost evx-cta--small justify-self-start"
+            onClick={() => onAdd(found.sightings)}
+          >
+            {s.addToAll(found.sightings.length)}
+          </button>
+        </>
+      )}
+    </section>
   );
 }

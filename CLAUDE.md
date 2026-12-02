@@ -485,6 +485,12 @@ makes network calls at runtime.
     assumption 77), so the kit's 44 px floor applies to the toolbar only; a large floor
     arrow close to the reader shrinks to stay in front of the camera. Sizes are cosmetic:
     they keep a safety confirmation. VR keeps its own fixed sizes.
+90. **Equipment in other scenes is suggested, never added on its own** (Evactis request,
+    RC testing): "Also seen from" lists same-floor scenes within 15 m, with the
+    direction from the plan (plan and scene north) and the pitch from the height that the
+    author's own placement implies (1.2 m sign assumed otherwise). Plans are images, so
+    walls are unknown: **Show** draws the sign there in the preview only, **Add** places
+    it (one undoable step; like placing by hand, it asks for confirmation again).
 
 ## Requirements added by Evactis
 

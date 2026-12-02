@@ -55,6 +55,24 @@ export const SAFETY = {
       plan: 'Click on the plan where the item is.',
     },
     removeFromScene: 'Remove from this scene',
+    seenFrom: 'Also seen from',
+    seenFromHint:
+      'Scenes near it on the plan, with where it would appear. Studio cannot see walls: show each one and add it only where it is really in sight. Adding asks for confirmation again, as placing by hand does.',
+    seenFromBlocked: {
+      'not-on-plan': 'Place it on the plan to find the other scenes it can be seen from.',
+      'no-plan': 'Its floor has no plan yet (Floors tab).',
+      'no-scenes-on-plan':
+        'Place this floor’s scenes on the plan (Floors tab) to find where it can be seen from.',
+    },
+    seenFromNone: 'No other scene on this floor is within 15 m.',
+    show: 'Show',
+    add: 'Add',
+    trialNote:
+      'Showing where it would appear here: not added yet. Check it is really in sight, then Add.',
+    showIn: (scene: string) => `Show where it would appear in ${scene}`,
+    addTo: (scene: string) => `Add to ${scene}`,
+    addToAll: (n: number) => (n === 1 ? 'Add to this scene' : `Add to all ${n} scenes`),
+    metres: (m: number) => `${m.toFixed(1)} m`,
     remove: 'Remove item',
     removeConfirm: 'Remove this item from the environment?',
     scene: 'Scene',
@@ -223,6 +241,24 @@ export const SAFETY = {
       plan: 'Cliquez sur le plan à l’endroit de l’élément.',
     },
     removeFromScene: 'Retirer de cette scène',
+    seenFrom: 'Aussi visible depuis',
+    seenFromHint:
+      'Les scènes proches sur le plan, avec l’endroit où il apparaîtrait. Studio ne voit pas les murs : affichez chacune et ajoutez-le seulement là où il est vraiment visible. L’ajout demande une nouvelle confirmation, comme le placement à la main.',
+    seenFromBlocked: {
+      'not-on-plan': 'Placez-le sur le plan pour trouver les autres scènes d’où il est visible.',
+      'no-plan': 'Son étage n’a pas encore de plan (onglet Étages).',
+      'no-scenes-on-plan':
+        'Placez les scènes de cet étage sur le plan (onglet Étages) pour trouver d’où il est visible.',
+    },
+    seenFromNone: 'Aucune autre scène de cet étage n’est à moins de 15 m.',
+    show: 'Afficher',
+    add: 'Ajouter',
+    trialNote:
+      'Aperçu de l’endroit où il apparaîtrait ici : pas encore ajouté. Vérifiez qu’il est vraiment visible, puis Ajouter.',
+    showIn: (scene: string) => `Afficher où il apparaîtrait dans ${scene}`,
+    addTo: (scene: string) => `Ajouter à ${scene}`,
+    addToAll: (n: number) => (n === 1 ? 'Ajouter à cette scène' : `Ajouter aux ${n} scènes`),
+    metres: (m: number) => `${m.toFixed(1).replace('.', ',')} m`,
     remove: 'Supprimer l’élément',
     removeConfirm: 'Supprimer cet élément de l’environnement ?',
     scene: 'Scène',

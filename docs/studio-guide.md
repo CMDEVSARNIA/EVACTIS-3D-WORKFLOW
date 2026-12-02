@@ -36,7 +36,10 @@ Studio makes no network requests.
 4. **Floors**: add buildings and floors, import each plan, **Set scale** with two points
    and a known distance, set plan north, and **Place scene** on the plan (click, or Tab to
    the plan and use the arrow keys and Enter).
-5. **Safety**: add equipment from the list, place it in the scene and on the plan, draw
+5. **Safety**: add equipment from the list, place it in the scene and on the plan (then
+   **Also seen from** lists the nearby scenes it would appear in: **Show** draws it there
+   in the preview, **Add** places it; Studio cannot see walls, so add it only where it
+   is really in sight), draw
    routes (primary and alternative) to the assembly point, define postings, and
    **confirm** each item by name. Only confirmed items appear on printed plans and
    routes; moving an item clears its confirmation. Choose which audiences see which
@@ -109,7 +112,9 @@ ne sont jamais téléversés et Studio ne fait aucune requête réseau.
    deux points et une distance connue, réglez le nord du plan et **Placer une scène** sur le
    plan (clic, ou Tab jusqu’au plan puis flèches et Entrée).
 5. **Sécurité** : ajoutez l’équipement depuis la liste, placez-le dans la scène et sur le
-   plan, tracez les itinéraires (principal et de rechange) jusqu’au point de
+   plan (**Aussi visible depuis** liste alors les scènes proches où il apparaîtrait :
+   **Afficher** le dessine dans l’aperçu, **Ajouter** le place; Studio ne voit pas les murs,
+   ajoutez-le donc seulement là où il est vraiment visible), tracez les itinéraires (principal et de rechange) jusqu’au point de
    rassemblement, définissez les affichages et **confirmez** chaque élément en votre nom.
    Seuls les éléments confirmés apparaissent sur les plans imprimés et les itinéraires;
    déplacer un élément annule sa confirmation. Choisissez quels publics voient quelles
