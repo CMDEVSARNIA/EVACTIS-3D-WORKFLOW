@@ -2,7 +2,7 @@ import { findMissingTranslations, routesForScene } from '@evactis-3dworkflow/sch
 import { PDFDocument } from 'pdf-lib';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { EQUIPMENT, ROOMS, SCENES, sceneDef, world } from '../src/building.ts';
+import { DOORWAYS, EQUIPMENT, ROOMS, SCENES, sceneDef, wallPlane, world } from '../src/building.ts';
 import { PLAN_H, PLAN_W, SHOWCASE_CONFIRMATION, showcaseEnvironment } from '../src/environment.ts';
 import { fireSafetyPlan } from '../src/fire-safety-plan.ts';
 import { drawPlan } from '../src/plan.ts';
@@ -79,6 +79,42 @@ describe('showcase facility', () => {
         expect(hit.t, `${item.id} from ${p.sceneId}`).toBeGreaterThan(distance - 0.35);
       }
     }
+  });
+
+  it('points each door arrow through the doorway into the room it leads to', () => {
+    const roomOf = (sceneId: string) => sceneDef(sceneId).room;
+    let checked = 0;
+    for (const h of env.hotspots) {
+      if (h.appearance.kind !== 'floor-arrow' || h.position.kind !== 'spherical') continue;
+      const go = h.actions.find((a) => a.type === 'goToScene')!;
+      const [from, to] = [roomOf(h.sceneId), roomOf(go.sceneId)];
+      if (from === to) continue; // along the corridor: straight ahead is right
+      const door = DOORWAYS.find(
+        (d) =>
+          (d.from === from && d.to === (to === 'outside' ? 'outside' : to)) ||
+          (d.to === from && d.from === to),
+      )!;
+      expect(door, h.id).toBeDefined();
+      const plane = wallPlane(ROOMS[door.from], door.wall);
+      const centre = door.wall === 'n' || door.wall === 's' ? [door.at, plane] : [plane, door.at];
+      // The arrow's spot on the floor and the way it points (yaw 0 = north = -z).
+      const cam = sceneDef(h.sceneId).camera;
+      const dist = 1.6 / Math.tan((-h.position.pitch * Math.PI) / 180);
+      const a = (h.position.yaw * Math.PI) / 180;
+      const spot = [cam[0] + Math.sin(a) * dist, cam[2] - Math.cos(a) * dist];
+      const b = ((h.position.yaw + (h.appearance.turn ?? 0)) * Math.PI) / 180;
+      const way = [Math.sin(b), -Math.cos(b)];
+      // Walking on from the spot passes through the doorway (within 0.35 m of its centre).
+      let nearest = Infinity;
+      for (let k = 0; k <= 4; k += 0.05)
+        nearest = Math.min(
+          nearest,
+          Math.hypot(spot[0]! + way[0]! * k - centre[0]!, spot[1]! + way[1]! * k - centre[1]!),
+        );
+      expect(nearest, h.id).toBeLessThan(0.35);
+      checked++;
+    }
+    expect(checked).toBeGreaterThanOrEqual(12);
   });
 
   it('sends each part of the building to its nearest exit, with a start in every scene', () => {

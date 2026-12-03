@@ -58,7 +58,8 @@ const floorAt = (sceneId: string, x: number, z: number) => at(sceneId, [x, 0, z]
 
 /**
  * Where a link's floor arrow lies: on the floor in front of a doorway, `back` metres
- * into the room the scene is in (at least 1.3 m from the camera).
+ * into the room the scene is in (at least 1.3 m from the camera), turned to point
+ * through the doorway (a side door is not straight ahead of the reader).
  */
 function beforeDoor(sceneId: string, doorwayId: string, back = 0.9) {
   const d = DOORWAYS.find((x) => x.id === doorwayId)!;
@@ -78,7 +79,11 @@ function beforeDoor(sceneId: string, doorwayId: string, back = 0.9) {
     x = c[0] + (x - c[0]) * k;
     z = c[2] + (z - c[2]) * k;
   }
-  return floorAt(sceneId, x, z);
+  const where = floorAt(sceneId, x, z);
+  // Through the doorway: against the wall's inward direction (yaw 0 = north = -z).
+  const heading = (Math.atan2(-inward[0]!, inward[1]!) * 180) / Math.PI;
+  const turn = Math.round((((heading - where.yaw + 540) % 360) + 360) % 360) - 180;
+  return Math.abs(turn) < 4 ? where : { ...where, turn };
 }
 
 const tr = tracer(world());
@@ -444,7 +449,7 @@ const link = (
   id: string,
   sceneId: string,
   to: string,
-  where: { yaw: number; pitch: number },
+  { turn, ...where }: { yaw: number; pitch: number; turn?: number },
   title: [string, string],
   kind: 'walk' | 'fade' = 'walk',
 ): Hotspot => ({
@@ -452,7 +457,7 @@ const link = (
   sceneId,
   title: T(...title),
   position: { kind: 'spherical' as const, ...where },
-  appearance: { kind: 'floor-arrow' as const },
+  appearance: { kind: 'floor-arrow' as const, ...(turn !== undefined && { turn }) },
   actions: [{ type: 'goToScene' as const, sceneId: to, transition: { kind, durationMs: 700 } }],
 });
 
