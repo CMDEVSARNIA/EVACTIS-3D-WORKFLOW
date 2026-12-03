@@ -218,7 +218,7 @@ makes network calls at runtime.
   - [x] Security review: threat model, CSP and IPC audit, Site Server hardening; SBOM (CycloneDX, npm + Rust) from the lockfiles, offline
   - [x] Site Server carry-overs: Windows service mode, in-page admin dialogs (no browser prompts)
   - [x] Installer QA matrix: upgrade over the previous version, per-user/per-machine, French Windows, uninstall leaves no files (`scripts/windows/installer-qa.ps1` in CI, first green on windows-2022/2025 2026-10-21; a French-language Windows stays a manual release step)
-  - [ ] Windows smoke test proves Studio's Tour preview draws in WebView2 (`--smoke-preview`, `previewLit`, ADR 0026), Studio per-user and per-machine; must fail without the `corsMode` fix and pass with it on windows-2022/2025
+  - [x] Windows smoke test proves Studio's Tour preview draws in WebView2 (`--smoke-preview`, `previewLit`, ADR 0026), Studio per-user and per-machine: without the `corsMode` fix 0.0 % lit and the job fails, with it 100 % on all four Studio installs (windows-2022/2025, 2026-12-03)
   - [x] Release procedure: offline signing station checklist, timestamping, release kit contents (ADR 0008)
   - [x] Handover docs: IT deployment guide (complete), Studio and Viewer user guides (EN/FR), Site Server guide, release notes (draft; version, date and measurements filled in at release)
 
