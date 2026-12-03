@@ -36,6 +36,11 @@ export interface AppInfo {
   smokeTest: boolean;
   /** Studio smoke runs: a media file to import into a scratch project. */
   smokeImport: string | null;
+  /**
+   * Studio smoke runs with --smoke-preview: after the import, add the panorama as a scene,
+   * show it in the Tour preview and report how much of the preview is drawn.
+   */
+  smokePreview: boolean;
   /** Smoke runs only (Viewer): the passphrase to try on an encrypted package. */
   smokePassphrase: string | null;
 }
@@ -48,6 +53,8 @@ export interface SmokeExtra {
   /** What was verified beyond start-up, e.g. a media import. */
   checks?: string[];
   error?: string;
+  /** Share (0 to 1) of the Tour preview's pixels that are not black (--smoke-preview). */
+  previewLit?: number;
 }
 
 export async function reportSmoke(
@@ -64,6 +71,7 @@ export async function reportSmoke(
     blockedRequests: blocked,
     checks: extra.checks ?? [],
     error: extra.error ?? null,
+    previewLit: extra.previewLit ?? null,
   });
 }
 

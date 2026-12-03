@@ -38,6 +38,8 @@ struct AppInfo {
     open_path: Option<String>,
     smoke_test: bool,
     smoke_import: Option<String>,
+    /// Studio smoke runs: after the import, show it in the Tour preview and sample it.
+    smoke_preview: bool,
     /// Smoke runs only: the passphrase to try on an encrypted package.
     smoke_passphrase: Option<String>,
 }
@@ -56,6 +58,9 @@ fn app_info(app: AppHandle, launch: State<'_, Launch>) -> AppInfo {
             .smoke_import
             .as_ref()
             .map(|p| p.display().to_string()),
+        smoke_preview: launch.args.smoke_test.is_some()
+            && launch.args.smoke_import.is_some()
+            && launch.args.smoke_preview,
         smoke_passphrase: launch
             .args
             .smoke_test
@@ -65,6 +70,8 @@ fn app_info(app: AppHandle, launch: State<'_, Launch>) -> AppInfo {
 }
 
 /// Called by the UI once it has rendered. Outside smoke-test mode this is a no-op.
+// A Tauri command takes the fields the UI sends as separate arguments.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 fn smoke_report(
     app: AppHandle,
@@ -74,11 +81,12 @@ fn smoke_report(
     blocked_requests: Vec<String>,
     checks: Option<Vec<String>>,
     error: Option<String>,
+    preview_lit: Option<f64>,
 ) -> Result<(), String> {
     let Some(path) = launch.args.smoke_test.as_ref() else {
         return Ok(());
     };
-    let report = SmokeReport {
+    let mut report = SmokeReport {
         app: launch.name.into(),
         version: app.package_info().version.to_string(),
         ui_ready: true,
@@ -87,7 +95,11 @@ fn smoke_report(
         blocked_requests,
         error,
         checks: checks.unwrap_or_default(),
+        preview_lit,
     };
+    if launch.args.smoke_import.is_some() && launch.args.smoke_preview {
+        report.require_preview();
+    }
     report.write(path).map_err(|e| e.to_string())?;
     app.exit(if report.passed() { 0 } else { 1 });
     Ok(())

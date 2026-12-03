@@ -3,6 +3,9 @@
 //! - a positional path: the file Explorer asked us to open (file association)
 //! - `--smoke-test <report.json>`: start, let the UI report it rendered, write the
 //!   report and exit. Used by the Windows install → launch → uninstall CI job.
+//! - `--smoke-import <file>` (Studio): also import that file into a scratch project.
+//! - `--smoke-preview` (Studio, with `--smoke-import` of a panorama): then add it as a
+//!   scene, show the Tour preview and report how much of it is drawn (not black).
 
 use std::path::PathBuf;
 
@@ -12,6 +15,9 @@ pub struct LaunchArgs {
     pub smoke_test: Option<PathBuf>,
     /// Studio only: with --smoke-test, import this file into a scratch project.
     pub smoke_import: Option<PathBuf>,
+    /// Studio only: with --smoke-import, show the imported panorama in the Tour preview
+    /// and sample it.
+    pub smoke_preview: bool,
     /// Viewer only: with --smoke-test, try this passphrase on an encrypted package.
     pub smoke_passphrase: Option<String>,
 }
@@ -34,6 +40,8 @@ where
             out.smoke_passphrase = it.next();
         } else if let Some(v) = arg.strip_prefix("--smoke-passphrase=") {
             out.smoke_passphrase = Some(v.to_owned());
+        } else if arg == "--smoke-preview" {
+            out.smoke_preview = true;
         } else if arg == "--smoke-import" {
             out.smoke_import = it.next().map(PathBuf::from);
         } else if let Some(v) = arg.strip_prefix("--smoke-import=") {
@@ -58,6 +66,10 @@ mod tests {
         let i = parse(["--smoke-test", "r.json", "--smoke-import", "D:\\12k.jpg"]);
         assert_eq!(i.smoke_import, Some(PathBuf::from("D:\\12k.jpg")));
         assert_eq!(i.open, None);
+        assert!(!i.smoke_preview);
+        let p = parse(["--smoke-test", "r.json", "--smoke-import", "D:\\12k.jpg", "--smoke-preview"]);
+        assert!(p.smoke_preview);
+        assert_eq!(p.open, None);
         let v = parse(["Riverside.evx", "--smoke-test", "r.json", "--smoke-passphrase", "a b"]);
         assert_eq!(v.smoke_passphrase.as_deref(), Some("a b"));
         assert_eq!(v.open, Some(PathBuf::from("Riverside.evx")));
