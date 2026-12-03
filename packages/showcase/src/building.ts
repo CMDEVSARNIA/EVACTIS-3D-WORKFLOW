@@ -985,7 +985,8 @@ export const SCENES: SceneDef[] = [
     room: 'office',
     camera: [17, EYE, 9.1],
     name: ['Open office', 'Bureau ouvert'],
-    startYaw: 180,
+    // Desks, extinguisher and first-aid kit, with the way back to the corridor.
+    startYaw: -60,
   },
   {
     id: 'breakroom',
@@ -1013,7 +1014,8 @@ export const SCENES: SceneDef[] = [
     room: 'outside',
     camera: [-5, EYE, 19.5],
     name: ['Assembly point', 'Point de rassemblement'],
-    startYaw: 45,
+    // The assembly sign and the building behind it.
+    startYaw: 5,
   },
 ];
 

@@ -31,10 +31,10 @@ On a developer machine with the repository set up (`pnpm install`):
 pnpm --filter @evactis-3dworkflow/showcase website
 ```
 
-This renders every scene at full resolution (2048 px cube faces; about a minute on an
-8-core PC, a few on 4 cores) and packages it with the same packager Studio uses, as an
+This renders every scene at full resolution (2048 px cube faces; about four minutes on
+a 4-core PC) and packages it with the same packager Studio uses, as an
 **intranet bundle**, in `target/showcase-website/Evactis showcase facility/`. Nothing is
-downloaded. The folder is about 60 MB.
+downloaded. The folder is about 30 MB (some 1,200 files).
 
 To only render (for example to open it in Studio's preview or the Viewer demo page):
 `pnpm --filter @evactis-3dworkflow/showcase render` (into `packages/showcase/dist/`).

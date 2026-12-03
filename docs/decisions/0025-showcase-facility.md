@@ -45,4 +45,4 @@ the Evactis website that visitors can try.
 **Consequences.** Rooms look drawn, not photographed: the point is the product, not
 the picture. Inspection dates show only the last inspection (a fixed "next" date would
 read as overdue weeks after publishing). Changing the building means editing
-`building.ts` and re-rendering (about a minute on 8 cores for the full set).
+`building.ts` and re-rendering (about four minutes on 4 cores for the full set).
