@@ -113,6 +113,10 @@ try {
   }
 
   # ---- Studio media pipeline: bundled LGPL ffmpeg, a 12K panorama and a 360 video ----
+  # The panorama run goes on to the Tour preview (--smoke-preview): it is added as a
+  # scene and the real Viewer in WebView2 must draw it. Project files come from
+  # http://asset.localhost, another origin than the page (http://tauri.localhost): tiles
+  # without CORS reach WebGL as tainted images and the preview stays black.
   if ($App -eq 'Studio') {
     Check (Test-Path $ffmpeg) 'bundled ffmpeg installed'
     Check (Test-Path (Join-Path $installDir 'ffmpeg\LICENSE.txt')) 'ffmpeg licence text installed'
@@ -126,15 +130,23 @@ try {
       & $ffmpeg -hide_banner -loglevel error -y -f lavfi -i 'testsrc2=size=1024x512:rate=15:duration=2' -c:v mpeg4 $video
       foreach ($file in @($pano, $video)) {
         $leaf = Split-Path $file -Leaf
+        $preview = $file -eq $pano
         $rep = Join-Path $media "$tag-import-$leaf.json"
         Remove-Item $rep -ErrorAction SilentlyContinue
-        $run = Start-Process $exe -ArgumentList @('--smoke-test', "`"$rep`"", '--smoke-import', "`"$file`"") -PassThru
+        $smokeArgs = @('--smoke-test', "`"$rep`"", '--smoke-import', "`"$file`"")
+        if ($preview) { $smokeArgs += '--smoke-preview' }
+        $run = Start-Process $exe -ArgumentList $smokeArgs -PassThru
         if (-not $run.WaitForExit(600000)) { $run.Kill(); Check $false "import of $leaf finished within 600 s" }
         Check ($run.ExitCode -eq 0) "import of $leaf exit code 0 (got $($run.ExitCode))"
         if (Test-Path $rep) {
           $r = Get-Content $rep | ConvertFrom-Json
           Check ($null -eq $r.error) "imported $leaf ($($r.error))"
           Check (@($r.blockedRequests).Count -eq 0) "no network requests during import ($(@($r.blockedRequests) -join ', '))"
+          if ($preview) {
+            # Same threshold as PREVIEW_MIN_LIT in crates/evx-core/src/smoke.rs.
+            $lit = $r.previewLit
+            Check (($null -ne $lit) -and ([double]$lit -ge 0.5)) "Tour preview draws the panorama in WebView2 (lit share $(if ($null -ne $lit) { '{0:P1}' -f [double]$lit } else { 'not reported' }), at least 50 %)"
+          }
           foreach ($line in @($r.checks)) { Write-Host "        $line" }
         } else { Check $false "import report for $leaf written" }
       }

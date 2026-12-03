@@ -218,6 +218,7 @@ makes network calls at runtime.
   - [x] Security review: threat model, CSP and IPC audit, Site Server hardening; SBOM (CycloneDX, npm + Rust) from the lockfiles, offline
   - [x] Site Server carry-overs: Windows service mode, in-page admin dialogs (no browser prompts)
   - [x] Installer QA matrix: upgrade over the previous version, per-user/per-machine, French Windows, uninstall leaves no files (`scripts/windows/installer-qa.ps1` in CI, first green on windows-2022/2025 2026-10-21; a French-language Windows stays a manual release step)
+  - [ ] Windows smoke test proves Studio's Tour preview draws in WebView2 (`--smoke-preview`, `previewLit`, ADR 0026), Studio per-user and per-machine; must fail without the `corsMode` fix and pass with it on windows-2022/2025
   - [x] Release procedure: offline signing station checklist, timestamping, release kit contents (ADR 0008)
   - [x] Handover docs: IT deployment guide (complete), Studio and Viewer user guides (EN/FR), Site Server guide, release notes (draft; version, date and measurements filled in at release)
 
@@ -500,6 +501,11 @@ makes network calls at runtime.
     and it shows last inspections only. The website copy is the intranet bundle; the
     showcase pages must stay free of the website's analytics (`docs/showcase.md`).
     *Evactis to decide whether and where it goes on the website.*
+
+92. **"The preview draws" means at least 50 % of its pixels are lit** (R + G + B > 60; the
+    Viewer clears to ~30): the Windows smoke test reads the Tour preview's frame back in
+    the page (`Viewer.snapshot()`), not a screenshot of the window, so overlays are not
+    judged and the check works the same in Playwright (ADR 0026).
 
 ## Requirements added by Evactis
 

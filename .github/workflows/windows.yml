@@ -185,7 +185,9 @@ jobs:
             scripts/windows/smoke-test.ps1 -App $app -Installer (Get-ChildItem "$i/EVACTIS-3DWORKFLOW-$app-*-setup.exe").FullName
             scripts/windows/smoke-test.ps1 -App $app -Installer (Get-ChildItem "$i/EVACTIS-3DWORKFLOW-$app-*-en-US.msi").FullName
           }
-          scripts/windows/smoke-test.ps1 -App Viewer -PerUser -Installer (Get-ChildItem "$i/EVACTIS-3DWORKFLOW-Viewer-*-setup.exe").FullName
+          foreach ($app in 'Studio', 'Viewer') {
+            scripts/windows/smoke-test.ps1 -App $app -PerUser -Installer (Get-ChildItem "$i/EVACTIS-3DWORKFLOW-$app-*-setup.exe").FullName
+          }
       - name: Combined setup (Viewer for me; Studio for everyone)
         shell: pwsh
         run: |

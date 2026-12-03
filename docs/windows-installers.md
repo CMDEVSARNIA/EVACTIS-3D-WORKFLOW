@@ -62,11 +62,16 @@ offers no "Run anyway"), so testers use a PC where it is off, a VM or Windows Sa
 only the release signed at the offline station runs where it is on.
 
 `windows.yml` builds and signs both installers, then on Windows Server 2022 and 2025:
-NSIS per-machine, MSI per-machine (both apps) and NSIS per-user (Viewer) are each
+NSIS per-machine, MSI per-machine and NSIS per-user (both apps) are each
 installed silently, checked (path, signature, file properties, Start menu, Apps &
 features, publisher, association, file icon), launched with `--smoke-test` (the app
 must render its UI in WebView2, talk to the Rust core and report **zero** network
-attempts), then uninstalled and checked for leftovers.
+attempts), then uninstalled and checked for leftovers. Studio also imports a 12K
+panorama and a 360 video (`--smoke-import`); the panorama run adds `--smoke-preview`:
+the panorama becomes a scene, the Tour preview (the real Viewer, WebGL in WebView2) must
+draw it, and at least 50 % of the preview's pixels must be lit (`previewLit` in the
+report; ADR 0026). This is what catches a black preview, such as tiles refused by WebGL
+because they come from `http://asset.localhost`, another origin than the page.
 
 **Installer QA matrix** (`scripts/windows/installer-qa.ps1`, Phase 12), with the Viewer:
 
