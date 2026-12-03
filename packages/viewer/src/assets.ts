@@ -122,7 +122,7 @@ export function loadImage(url: string, signal?: AbortSignal): Promise<HTMLImageE
       reject(new AssetError(`Could not load ${url}`));
     };
     const cors = corsMode(url);
-    if (cors) img.crossOrigin = cors;
+    void cors; // TEMPORARY: CORS not requested (reverted in the next commit)
     img.src = url;
   });
 }
