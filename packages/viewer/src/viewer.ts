@@ -720,6 +720,15 @@ export class Viewer {
     return this.renderer.regionIds;
   }
 
+  /**
+   * Renders the current view now and returns a copy of the frame as a 2D canvas, which
+   * can be read back (the WebGL canvas itself keeps no frame once it has been shown).
+   * Overlays (hotspots, chrome) are not included.
+   */
+  snapshot(): HTMLCanvasElement {
+    return this.renderer.snapshot();
+  }
+
   /** Resolves when nothing is loading or animating — useful for tests and screenshots. */
   async whenIdle(): Promise<void> {
     await this.navigating;

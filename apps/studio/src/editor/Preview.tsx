@@ -17,6 +17,8 @@ export interface PreviewHandlers {
   ) => void;
   /** The viewer navigated (test mode) or finished loading a scene. */
   onSceneChange?: (sceneId: string) => void;
+  /** The viewer is running and shows the current document (`data-ready`). */
+  onReady?: (v: Viewer) => void;
 }
 
 /** Every live layer at its default state, except the one being previewed. */
@@ -112,7 +114,9 @@ export function Preview({
           if (editing) v.selectHotspot(latest.current.selectedHotspot);
           if (latest.current.routeId) v.showRoute(latest.current.routeId);
           applyLayers(v, latest.current.env, latest.current.liveLayer);
-          if (!gone) setReady(true);
+          if (gone) return;
+          setReady(true);
+          latest.current.handlers.onReady?.(v);
         });
       })
       .catch((e: unknown) => !gone && setError(e instanceof Error ? e.message : String(e)));

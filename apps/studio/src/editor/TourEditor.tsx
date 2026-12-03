@@ -191,6 +191,7 @@ export function TourEditor({
   project,
   assets,
   onOpenMedia,
+  onPreviewReady,
 }: {
   t: Strings;
   lang: Lang;
@@ -199,6 +200,8 @@ export function TourEditor({
   project: ProjectInfo;
   assets: AssetRecord[];
   onOpenMedia: () => void;
+  /** The preview's viewer is ready (smoke-test runs sample it). */
+  onPreviewReady?: (v: Viewer) => void;
 }) {
   const e = t.editor;
   const env = doc.env;
@@ -402,6 +405,7 @@ export function TourEditor({
               resolveAsset={resolveAsset}
               viewerRef={(v) => (viewer.current = v)}
               failedText={e.previewFailed}
+              onReady={onPreviewReady}
               onPanoramaClick={place}
               onHotspotClick={(id) => {
                 // Equipment signs are edited in the Safety tab.

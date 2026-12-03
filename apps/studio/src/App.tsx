@@ -34,6 +34,7 @@ export function App({
   const [error, setError] = useState<string | null>(null);
   const t = STRINGS[lang];
   const smokeImport = info?.smokeTest ? info.smokeImport : null;
+  const smokePreview = !!smokeImport && !!info?.smokePreview;
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -143,6 +144,7 @@ export function App({
           controls={controls}
           initialImport={smokeImport ? [smokeImport] : undefined}
           onSmoke={onSmoke}
+          smokePreview={smokePreview}
         />
       ) : (
         <main className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 content-center gap-12 overflow-auto px-6 py-16 md:grid-cols-[3fr_2fr]">

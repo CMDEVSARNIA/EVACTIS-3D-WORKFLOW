@@ -5,7 +5,8 @@
 import lockupUrl from '@evactis-3dworkflow/brand/product-lockup.svg?url';
 import plateUrl from '@evactis-3dworkflow/brand/product-lockup-plate.svg?url';
 import type { Environment } from '@evactis-3dworkflow/schema';
-import { useEffect, useState, type ReactNode } from 'react';
+import type { Viewer } from '@evactis-3dworkflow/viewer';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ICONS, ToolIcon } from './AppControls.tsx';
 import { api, type AssetRecord, type ProjectInfo } from './api.ts';
 import { FloorsEditor } from './editor/FloorsEditor.tsx';
@@ -14,14 +15,19 @@ import { SafetyEditor } from './editor/SafetyEditor.tsx';
 import { SkinEditor } from './editor/SkinEditor.tsx';
 import { TrainingEditor } from './editor/TrainingEditor.tsx';
 import { PackageDialog } from './editor/PackageDialog.tsx';
+import * as ops from './editor/ops.ts';
 import { DocumentStore } from './editor/store.ts';
 import { TourEditor } from './editor/TourEditor.tsx';
-import { useDocument } from './editor/useDocument.ts';
+import { refusal, useDocument } from './editor/useDocument.ts';
 import { Versions } from './editor/Versions.tsx';
 import type { Lang, Strings } from './i18n.ts';
 import { Library, type SmokeResult } from './Library.tsx';
+import { samplePreview } from './smokePreview.ts';
 
 type Tab = 'tour' | 'floors' | 'safety' | 'content' | 'training' | 'skin' | 'media' | 'versions';
+/** Smoke runs: how long the Tour preview may take to start before the run fails. */
+const SMOKE_PREVIEW_START_MS = 120_000;
+
 const TABS: Tab[] = [
   'tour',
   'floors',
@@ -49,6 +55,7 @@ export function Workspace({
   controls,
   initialImport,
   onSmoke,
+  smokePreview = false,
 }: {
   t: Strings;
   lang: Lang;
@@ -59,6 +66,11 @@ export function Workspace({
   controls?: ReactNode;
   initialImport?: string[];
   onSmoke?: (r: SmokeResult) => void;
+  /**
+   * Smoke runs: once the import is in the library, add it as a scene, show it in the
+   * Tour preview and report how much of the preview is drawn.
+   */
+  smokePreview?: boolean;
 }) {
   const e = t.editor;
   const [store] = useState(
@@ -76,6 +88,55 @@ export function Workspace({
   const [closing, setClosing] = useState(false);
 
   useEffect(() => () => store.dispose(), [store]);
+
+  // Smoke runs with a preview check: the import's checks, waiting for the Tour preview.
+  const smokeRun = useRef<{ checks: string[]; started: number } | null>(null);
+  function librarySmoke(r: SmokeResult) {
+    if (!smokePreview || r.error || !r.asset) return onSmoke?.(r);
+    const asset = r.asset;
+    try {
+      store.edit(e.labels.addScenes, (d) => ops.addScene(d, asset));
+    } catch (err) {
+      return onSmoke?.({ checks: r.checks, error: `could not add the scene: ${refusal(err)}` });
+    }
+    smokeRun.current = { checks: r.checks, started: performance.now() };
+    setTab('tour');
+  }
+  // Stable for the library (its import callbacks depend on it).
+  const latestSmoke = useRef(librarySmoke);
+  latestSmoke.current = librarySmoke;
+  const onLibrarySmoke = useCallback((r: SmokeResult) => latestSmoke.current(r), []);
+  async function previewReady(v: Viewer) {
+    const run = smokeRun.current;
+    if (!run) return;
+    smokeRun.current = null;
+    try {
+      const lit = await samplePreview(v);
+      const seconds = ((performance.now() - run.started) / 1000).toFixed(1);
+      onSmoke?.({
+        checks: [
+          ...run.checks,
+          `Tour preview (WebGL) drew the scene ${v.sceneId}: ${(lit * 100).toFixed(1)} % of pixels lit, ${seconds} s after it was added`,
+        ],
+        previewLit: lit,
+      });
+    } catch (err) {
+      onSmoke?.({ checks: run.checks, error: `could not sample the Tour preview: ${String(err)}` });
+    }
+  }
+  useEffect(() => {
+    if (tab !== 'tour' || !smokeRun.current) return;
+    const timer = setTimeout(() => {
+      const run = smokeRun.current;
+      if (!run) return;
+      smokeRun.current = null;
+      onSmoke?.({
+        checks: run.checks,
+        error: `the Tour preview did not start within ${SMOKE_PREVIEW_START_MS / 1000} s`,
+      });
+    }, SMOKE_PREVIEW_START_MS);
+    return () => clearTimeout(timer);
+  }, [tab, onSmoke]);
   useEffect(() => {
     void api.listLibrary().then((l) => setAssets(l.assets));
   }, []);
@@ -209,6 +270,7 @@ export function Workspace({
             project={project}
             assets={assets}
             onOpenMedia={() => setTab('media')}
+            onPreviewReady={smokePreview ? (v) => void previewReady(v) : undefined}
           />
         )}
         {tab === 'floors' && (
@@ -256,7 +318,7 @@ export function Workspace({
             project={project}
             onChange={setAssets}
             initialImport={initialImport}
-            onSmoke={onSmoke}
+            onSmoke={onSmoke && onLibrarySmoke}
           />
         )}
         {tab === 'versions' && <Versions t={t} lang={lang} store={store} />}

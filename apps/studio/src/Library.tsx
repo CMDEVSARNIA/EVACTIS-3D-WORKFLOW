@@ -24,6 +24,10 @@ interface QueueItem {
 export interface SmokeResult {
   checks: string[];
   error?: string;
+  /** The imported asset (smoke runs that go on to show it in the Tour preview). */
+  asset?: AssetRecord;
+  /** Share of lit pixels in the Tour preview (--smoke-preview runs). */
+  previewLit?: number;
 }
 
 const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
@@ -158,6 +162,7 @@ export function Library({
         `tile levels ${levels}, tile size ${a.tiles?.tileSize ?? 0}`,
         `thumbnail rendered in the library from ${a.thumbnail}`,
       ],
+      asset: a,
     });
   };
 
