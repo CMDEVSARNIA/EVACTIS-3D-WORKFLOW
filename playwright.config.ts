@@ -85,6 +85,14 @@ export default defineConfig({
       timeout: 600_000,
     })
     .concat({
+      // The showcase facility (fictional building for sales and the website), rendered
+      // quickly and packaged as the intranet bundle that goes on a website.
+      command: `node e2e/fixtures/showcase.mjs && node tools/static-server.mjs target/e2e-showcase ${PORT + 9}`,
+      url: `http://127.0.0.1:${PORT + 9}/index.html`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 300_000,
+    })
+    .concat({
       // The Site Server (Phase 11), HTTPS with its own certificate authority, seeded with
       // two people and the demo facility; it prints its URL when ready.
       command: `node e2e/fixtures/site-server.mjs ${PORT + 17}`,

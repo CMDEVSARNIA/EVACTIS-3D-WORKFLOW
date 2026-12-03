@@ -66,7 +66,7 @@ TypeScript (Apache-2.0), Vite (MIT), Vitest (MIT), Playwright (Apache-2.0), ESLi
 (MIT), typescript-eslint (MIT), Prettier (MIT), Turborepo (MPL-2.0; telemetry disabled
 via `TURBO_TELEMETRY_DISABLED=1`), Tailwind CSS (MIT), React plugin for Vite (MIT),
 jsdom (MIT), Testing Library (MIT), resvg-js (MPL-2.0), opentype.js (MIT), pngjs
-(MIT), jpeg-js (BSD-3-Clause; demo panorama encoding), esbuild (MIT; library minification), Tauri CLI (Apache-2.0 OR MIT), Rust toolchain (Apache-2.0 OR MIT),
+(MIT), jpeg-js (BSD-3-Clause; demo and showcase panorama encoding), esbuild (MIT; library minification), Tauri CLI (Apache-2.0 OR MIT), Rust toolchain (Apache-2.0 OR MIT),
 postject 1.0.0-alpha.6 (MIT; injects the Site Server into the Node runtime at build time),
 OpenLDAP `slapd` (OpenLDAP Public License; a throw-away directory for the Site Server's
 LDAP tests, installed by CI only).

@@ -381,6 +381,34 @@ importers:
         specifier: 3.2.7
         version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(jsdom@27.4.0(@noble/hashes@2.4.0))(lightningcss@1.30.2)
 
+  packages/showcase:
+    dependencies:
+      '@evactis-3dworkflow/schema':
+        specifier: workspace:*
+        version: link:../schema
+    devDependencies:
+      '@pdf-lib/fontkit':
+        specifier: 1.1.1
+        version: 1.1.1
+      '@types/pngjs':
+        specifier: 6.0.5
+        version: 6.0.5
+      jpeg-js:
+        specifier: 0.4.4
+        version: 0.4.4
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
+      pngjs:
+        specifier: 7.0.0
+        version: 7.0.0
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 3.2.7
+        version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(jsdom@27.4.0(@noble/hashes@2.4.0))(lightningcss@1.30.2)
+
   packages/viewer:
     dependencies:
       '@evactis-3dworkflow/brand':

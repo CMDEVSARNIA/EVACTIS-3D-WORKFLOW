@@ -56,6 +56,7 @@ makes network calls at runtime.
 | `packages/packaging` | Delivery packages (`buildDelivery`): installer (NSIS script), `.evx`, portable, intranet, browser folder, single HTML file, SCORM 1.2/2004; README, streamed ZIP writer, asset listing. CLI: `tools/package.mjs`. |
 | `packages/print` | Evacuation plan PDFs (letter/tabloid, bilingual, "You are here") and equipment register (CSV/XLSX/PDF); quick-start, certificate and the Windows installation guide (EN/FR, `tools/install-guide.mjs`, in the release kit); pdf-lib, no network. |
 | `packages/demo-facility` | Seeded demo facility: procedural panoramas + tiles + validated environment (`pnpm build` renders it); Phase 6 media (HDR office, alarm, photos, PDF; WebM videos from `scripts/video.ts`). |
+| `packages/showcase` | Fictional showcase facility for sales and the website (ADR 0025): furnished L-shaped building from its own ray tracer, routes, equipment, fire safety plan PDF; `render` → `dist/`, `website` → intranet bundle in `target/showcase-website/` (`docs/showcase.md`). |
 | `packages/desktop-bridge` | UI side of the desktop shell (app info, smoke-test report, network watch). |
 | `crates/evx-media` | Studio media pipeline: validation, EXIF, cube tiling, previews, HDR, stereo, video via LGPL FFmpeg, GLB/splat checks. No network code. |
 | `crates/evx-package` | Desktop Viewer's `.evx` reader: stored-ZIP reader, manifest checks, full verification, Argon2id + AES-GCM. |
@@ -491,6 +492,14 @@ makes network calls at runtime.
     author's own placement implies (1.2 m sign assumed otherwise). Plans are images, so
     walls are unknown: **Show** draws the sign there in the preview only, **Add** places
     it (one undoable step; like placing by hand, it asks for confirmation again).
+
+91. **The showcase facility is fictional and drawn, not photographed** (Evactis request,
+    2026-12; ADR 0025): a furnished L-shaped building from our own ray tracer, kept
+    apart from the demo facility (the test fixture). Its confirmations name it as
+    fictional showcase data, every page of its fire safety plan is marked as a sample,
+    and it shows last inspections only. The website copy is the intranet bundle; the
+    showcase pages must stay free of the website's analytics (`docs/showcase.md`).
+    *Evactis to decide whether and where it goes on the website.*
 
 ## Requirements added by Evactis
 

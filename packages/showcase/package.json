@@ -1,0 +1,30 @@
+{
+  "name": "@evactis-3dworkflow/showcase",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EVACTIS 3DWORKFLOW showcase facility: a fictional, furnished L-shaped building rendered procedurally, for sales demonstrations and the Evactis website.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    "./environment": "./src/environment.ts",
+    "./building": "./src/building.ts"
+  },
+  "scripts": {
+    "render": "node src/generate.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "website": "node src/generate.ts && node ../../tools/package.mjs --kind intranet --env dist --out ../../target/showcase-website"
+  },
+  "dependencies": {
+    "@evactis-3dworkflow/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@pdf-lib/fontkit": "1.1.1",
+    "@types/pngjs": "6.0.5",
+    "jpeg-js": "0.4.4",
+    "pdf-lib": "1.17.1",
+    "pngjs": "7.0.0",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

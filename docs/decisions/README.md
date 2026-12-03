@@ -29,3 +29,4 @@ accepted record; supersede it with a new one.
 | [0022](0022-combined-setup.md) | One combined Windows setup that runs the product setups (Viewer and/or Studio) | Accepted |
 | [0023](0023-pinned-webview2.md) | The embedded WebView2 installer is pinned by its SHA-256 | Accepted |
 | [0024](0024-floor-arrows.md) | Links as floor arrows, followed by a walk-through | Accepted |
+| [0025](0025-showcase-facility.md) | A fictional showcase facility for sales and the website | Accepted |
