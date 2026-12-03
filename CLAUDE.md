@@ -501,6 +501,12 @@ makes network calls at runtime.
     showcase pages must stay free of the website's analytics (`docs/showcase.md`).
     *Evactis to decide whether and where it goes on the website.*
 
+92. **Floor arrows have a real size and can turn** (Evactis, 2026-12-03; ADR 0024
+    amended): 0.6–0.85 m across on the floor instead of growing to 2.4 m with distance,
+    and an optional `turn` so an arrow can point into a side door. Studio offers a
+    slider and "Point at the next scene" (from the plan; the author applies it). The
+    showcase's door arrows are turned through their doorways (checked by test).
+
 ## Requirements added by Evactis
 
 - **Insta360 originals drop straight into Studio** (Evactis, 2026-10-15): `.insp` photos

@@ -3,6 +3,7 @@ import { EnvironmentSchema } from '@evactis-3dworkflow/schema';
 import { describe, expect, it, vi } from 'vitest';
 import { AssetError, checkedResolver, corsMode, resolveAsset, resolveBase } from '../src/assets.ts';
 import { Emitter } from '../src/events.ts';
+import { floorShape } from '../src/hotspots.ts';
 import { angles, direction, wrapYaw, yawDelta } from '../src/math.ts';
 import { FACES, FACE_BASIS, facePixelDirection, facePoint } from '../src/panorama/cube.ts';
 import { ViewerState } from '../src/state.ts';
@@ -184,5 +185,59 @@ describe('Emitter', () => {
     e.emit('x', 2);
     expect(seen).toEqual([1]);
     expect(onError).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('floor arrows', () => {
+  const EYE = 1.6;
+  /** A direction back to a point on the floor (x east, z north, metres from the reader). */
+  const floor = (q: { yaw: number; pitch: number }) => {
+    const d = EYE / Math.tan((-q.pitch * Math.PI) / 180);
+    const a = (q.yaw * Math.PI) / 180;
+    return { x: Math.sin(a) * d, z: Math.cos(a) * d };
+  };
+  const across = (yaw: number, pitch: number, size = 1, turn = 0) => {
+    const [l, r] = floorShape(
+      yaw,
+      pitch,
+      [
+        [-0.5, 0],
+        [0.5, 0],
+      ],
+      0,
+      size,
+      turn,
+    ).map(floor);
+    return Math.hypot(r!.x - l!.x, r!.z - l!.z);
+  };
+  const ahead = (d: number) => -(Math.atan2(EYE, d) * 180) / Math.PI;
+
+  it('lie at a real size: 0.6 m across close by, at most 0.85 m far away', () => {
+    expect(across(0, ahead(3))).toBeCloseTo(0.6, 2);
+    expect(across(0, ahead(6))).toBeCloseTo(0.75, 2);
+    expect(across(0, ahead(8))).toBeCloseTo(0.85, 2);
+    expect(across(0, 10)).toBeCloseTo(0.85, 2); // above the horizon: 8 m away
+    expect(across(0, ahead(6), 2)).toBeCloseTo(1.5, 2); // the author's 200 %
+    // Close by, a large arrow shrinks so its near end stays in front of the reader.
+    expect(across(0, ahead(1.5), 2)).toBeCloseTo((1.5 - 0.6) / 1.3, 2);
+  });
+
+  it("turn on the floor around their spot, + to the reader's right", () => {
+    // 4 m north, turned a quarter to the left: the chevron's tip points west.
+    const [tail, tip] = floorShape(
+      0,
+      ahead(4),
+      [
+        [0, -0.5],
+        [0, 0.5],
+      ],
+      0,
+      1,
+      -90,
+    ).map(floor);
+    expect(tip!.x).toBeLessThan(tail!.x - 0.5);
+    expect(Math.abs(tip!.z - tail!.z)).toBeLessThan(1e-6);
+    expect((tip!.z + tail!.z) / 2).toBeCloseTo(4, 6); // still centred on its spot
+    expect(across(0, ahead(4), 1, -90)).toBeCloseTo(across(0, ahead(4)), 6);
   });
 });

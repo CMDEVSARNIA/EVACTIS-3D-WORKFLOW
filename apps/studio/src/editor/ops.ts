@@ -322,6 +322,52 @@ export function setHotspotSizes(
   env.settings.hotspotSize[kind] = Math.round(Math.min(2, Math.max(0.5, size)) * 100) / 100;
 }
 
+/**
+ * Turns a floor arrow on the floor (degrees, + = to the reader's right), e.g. into a side
+ * door. 0 removes it: the arrow points straight away from the reader again.
+ */
+export function setArrowTurn(env: Environment, id: string, turn: number) {
+  const h = hotspot(env, id);
+  if (h.appearance.kind !== 'floor-arrow') throw new EditError(`${id} is not a floor arrow`);
+  const t = Math.round(wrapDeg(turn)) + 0;
+  h.appearance = t === 0 ? { kind: 'floor-arrow' } : { kind: 'floor-arrow', turn: t };
+}
+
+/**
+ * The turn that points a floor arrow at the scene it leads to, from where the arrow lies
+ * (both scenes placed on one floor plan; from the camera when the plan has no scale).
+ * Null when the plan cannot tell. A suggestion: the author applies it and checks it.
+ */
+export function arrowTurnTowardsTarget(env: Environment, id: string): number | null {
+  const h = hotspot(env, id);
+  if (h.appearance.kind !== 'floor-arrow' || h.position.kind !== 'spherical') return null;
+  const go = h.actions.find((a) => a.type === 'goToScene');
+  const from = env.scenes.find((s) => s.id === h.sceneId);
+  const to = go && env.scenes.find((s) => s.id === go.sceneId);
+  if (!from || !to || !from.planPosition || !to.planPosition || from.floorId !== to.floorId)
+    return null;
+  const plan = env.buildings.flatMap((b) => b.floors).find((f) => f.id === from.floorId)?.plan;
+  if (!plan) return null;
+  const rad = Math.PI / 180;
+  // Scene yaw → angle on the plan (clockwise from the plan's "up"), and back.
+  const toPlan = (yaw: number) => yaw - from.northOffsetDeg + plan.northDeg;
+  const { yaw, pitch } = h.position;
+  let x = from.planPosition.x;
+  let y = from.planPosition.y;
+  if (plan.pixelsPerMetre) {
+    // Where the arrow lies on the floor, as the Viewer lays it (1.6 m eye, 1.2–8 m away).
+    const d = Math.min(8, Math.max(1.2, pitch < -1 ? 1.6 / Math.tan(-pitch * rad) : 8));
+    const a = toPlan(yaw) * rad;
+    x += Math.sin(a) * d * plan.pixelsPerMetre;
+    y -= Math.cos(a) * d * plan.pixelsPerMetre;
+  }
+  const dx = to.planPosition.x - x;
+  const dy = to.planPosition.y - y;
+  if (Math.hypot(dx, dy) < 1e-6) return null;
+  const heading = Math.atan2(dx, -dy) / rad - plan.northDeg + from.northOffsetDeg;
+  return Math.round(wrapDeg(heading - yaw)) + 0;
+}
+
 /** One hotspot's own size on top of the tour's; 100 % removes it. */
 export function setHotspotSize(env: Environment, id: string, size: number) {
   const h = hotspot(env, id);

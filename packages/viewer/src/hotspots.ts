@@ -30,9 +30,10 @@ const HIT: [number, number][] = [
 
 /**
  * Directions (yaw/pitch) of points on the floor around a hotspot pointing at the floor:
- * the shape is laid flat at that spot, facing away from the reader, so the renderer
- * projects it in true perspective. Directions at or above the horizon are taken as a
- * spot 8 m away; very near ones as 1.2 m (the arrow stays whole and clickable).
+ * the shape is laid flat at that spot, facing away from the reader (or turned by `turn`
+ * degrees, + to the right), so the renderer projects it in true perspective. Directions
+ * at or above the horizon are taken as a spot 8 m away; very near ones as 1.2 m (the
+ * arrow stays whole and clickable).
  */
 export function floorShape(
   yaw: number,
@@ -40,18 +41,21 @@ export function floorShape(
   shape: [number, number][],
   along = 0,
   size = 1,
+  turn = 0,
 ): { yaw: number; pitch: number }[] {
   const d = Math.min(8, Math.max(1.2, pitch < -1 ? EYE / Math.tan(-pitch * DEG) : 8));
-  // Far arrows are drawn larger so they stay readable and easy to hit: seen along the
-  // floor, their depth shrinks much faster than their width.
+  // A real size on the floor: 0.6 m across close by, growing a little (to 0.85 m at
+  // 8 m) so a far arrow stays easy to see and hit, never wider than a corridor.
   // The arrow's near end (the hit area reaches 1.3 units back) stays 0.6 m in front of the
   // reader, so a large arrow close by shrinks to fit instead of disappearing.
-  const s = Math.min(Math.min(2.4, Math.max(0.8, d / 2.4)) * size, (d - 0.6) / 1.3);
-  const f = [Math.sin(yaw * DEG), Math.cos(yaw * DEG)];
+  const s = Math.min(Math.min(0.85, Math.max(0.6, 0.45 + d * 0.05)) * size, (d - 0.6) / 1.3);
+  const cx = Math.sin(yaw * DEG) * d;
+  const cz = Math.cos(yaw * DEG) * d;
+  const f = [Math.sin((yaw + turn) * DEG), Math.cos((yaw + turn) * DEG)];
   const r = [f[1]!, -f[0]!];
   return shape.map(([u, v]) => {
-    const x = f[0]! * (d + (v + along) * s) + r[0]! * u * s;
-    const z = f[1]! * (d + (v + along) * s) + r[1]! * u * s;
+    const x = cx + f[0]! * (v + along) * s + r[0]! * u * s;
+    const z = cz + f[1]! * (v + along) * s + r[1]! * u * s;
     return { yaw: Math.atan2(x, z) / DEG, pitch: -Math.atan2(EYE, Math.hypot(x, z)) / DEG };
   });
 }
@@ -245,19 +249,25 @@ export class HotspotLayer {
   }
 
   /** Lays a floor arrow out for the current camera; false when it cannot be seen whole. */
-  private placeFloorArrow(g: SVGElement, yaw: number, pitch: number, size: number): boolean {
+  private placeFloorArrow(
+    g: SVGElement,
+    yaw: number,
+    pitch: number,
+    size: number,
+    turn: number,
+  ): boolean {
     const toScreen = (pts: { yaw: number; pitch: number }[]) => {
       const out = pts.map((q) => this.renderer.project(q.yaw, q.pitch));
       return out.some((q) => !q)
         ? null
         : out.map((q) => `${q!.x.toFixed(1)},${q!.y.toFixed(1)}`).join(' ');
     };
-    const hit = toScreen(floorShape(yaw, pitch, HIT, 0, size));
+    const hit = toScreen(floorShape(yaw, pitch, HIT, 0, size, turn));
     if (!hit) return false;
     const polys = g.querySelectorAll('polygon');
     polys[0]!.setAttribute('points', hit);
     for (let i = 0; i < CHEVRON_STEPS.length; i++) {
-      const pts = toScreen(floorShape(yaw, pitch, CHEVRON, CHEVRON_STEPS[i], size));
+      const pts = toScreen(floorShape(yaw, pitch, CHEVRON, CHEVRON_STEPS[i], size, turn));
       if (!pts) return false;
       polys[i + 1]!.setAttribute('points', pts);
     }
@@ -275,7 +285,13 @@ export class HotspotLayer {
             : p.kind === 'world'
               ? this.renderer.toView(p)
               : p;
-        const shown = this.placeFloorArrow(el as SVGElement, dir.yaw, dir.pitch, this.sizeOf(h));
+        const shown = this.placeFloorArrow(
+          el as SVGElement,
+          dir.yaw,
+          dir.pitch,
+          this.sizeOf(h),
+          h.appearance.turn ?? 0,
+        );
         const box = shown ? (el as SVGGraphicsElement).getBBox?.() : null;
         const w = this.el.clientWidth;
         const hgt = this.el.clientHeight;

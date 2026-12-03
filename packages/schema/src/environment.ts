@@ -158,9 +158,13 @@ export const HotspotAppearanceSchema = z.discriminatedUnion('kind', [
   /**
    * Links: chevrons lying on the floor where the position points (the floor 1.6 m below
    * the eye), pointing away from the reader, with a highlight running towards the
-   * destination. White and navy, never the safety green of evacuation routes.
+   * destination. White and navy, never the safety green of evacuation routes. `turn`
+   * (degrees, + = to the reader's right) points the arrow elsewhere, e.g. into a side door.
    */
-  z.object({ kind: z.literal('floor-arrow') }),
+  z.object({
+    kind: z.literal('floor-arrow'),
+    turn: z.number().min(-180).max(180).optional(),
+  }),
 ]);
 export type HotspotAppearance = z.infer<typeof HotspotAppearanceSchema>;
 

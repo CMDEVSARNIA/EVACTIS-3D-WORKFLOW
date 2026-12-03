@@ -27,3 +27,19 @@ floor with a highlight running along them, and a transition that feels like walk
 **Consequences.** Authors place a link on the floor in front of the door rather than on
 the door. Links in GLB/splat scenes and on video scenes stay buttons in the demo (their
 floor is not the panorama's). Visual baselines of the demo were regenerated.
+
+**Amended 2026-12-03 (Evactis, testing the showcase).** Arrows were too large (up to
+2.4 m across far away, ramps through doors and over each other) and could not point at a
+side door. Now:
+- **A real size on the floor**: 0.6 m across close by, growing to 0.85 m at 8 m (times the
+  author's size, 50–200 %), centred on the spot. At 8 m on a 1366 px wide view the hit
+  area is still about 70 × 34 px; the near-end rule (0.6 m in front of the reader) is
+  unchanged.
+- **An optional `turn`** (degrees, + to the reader's right) on the floor-arrow
+  appearance points the arrow elsewhere than straight away from the reader, e.g. into a
+  side door. Additive to schema v1; absent means straight ahead, as before.
+- **Studio**: an "Arrow direction" slider (5° steps), "Point at the next scene" (a turn
+  worked out from the floor plan, when both scenes are placed on it; a suggestion the
+  author applies and checks) and "Straight ahead".
+Existing tours need no change: their arrows simply get smaller. Visual baselines with
+the demo's lobby arrow were regenerated.

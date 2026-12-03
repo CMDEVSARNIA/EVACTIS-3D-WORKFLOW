@@ -186,6 +186,38 @@ describe('editing operations', () => {
     valid(env);
   });
 
+  it('turns a floor arrow, and points it at the next scene from the floor plan', () => {
+    const env = empty();
+    const b = ops.addBuilding(env, { en: 'Main', fr: 'Principal' });
+    const l1 = ops.addFloor(env, b, { en: 'Level 1', fr: 'Niveau 1' }, 1);
+    ops.setFloorPlan(env, l1, plan('p', 2000, 2000));
+    ops.calibrate(env, l1, { x: 0, y: 0 }, { x: 100, y: 0 }, 1); // 100 px per metre
+    const corridor = ops.addScene(env, asset('corridor'));
+    const office = ops.addScene(env, asset('office'));
+    ops.placeScene(env, corridor, l1, { x: 1000, y: 1000 });
+    // The office is through a door on the left, 4 m along the corridor (plan up = north).
+    ops.placeScene(env, office, l1, { x: 1400, y: 700 });
+    // Arrow 4 m ahead (east, yaw 90 with north at yaw 0), in front of the office door.
+    const link = ops.addHotspot(env, corridor, { yaw: 90, pitch: -21.8 }, 'link', {
+      target: office,
+    });
+    expect(ops.hotspot(env, link).appearance).toEqual({ kind: 'floor-arrow' });
+    // From the arrow, the office is straight north: a quarter turn to the reader's left.
+    expect(ops.arrowTurnTowardsTarget(env, link)).toBe(-90);
+    ops.setArrowTurn(env, link, -90);
+    expect(ops.hotspot(env, link).appearance).toEqual({ kind: 'floor-arrow', turn: -90 });
+    ops.setArrowTurn(env, link, 370); // wraps
+    expect(ops.hotspot(env, link).appearance).toEqual({ kind: 'floor-arrow', turn: 10 });
+    ops.setArrowTurn(env, link, 0); // straight ahead: no turn kept
+    expect(ops.hotspot(env, link).appearance).toEqual({ kind: 'floor-arrow' });
+    valid(env);
+    // Without both scenes on one plan there is nothing to point from.
+    ops.unplaceScene(env, office);
+    expect(ops.arrowTurnTowardsTarget(env, link)).toBeNull();
+    const info = ops.addHotspot(env, corridor, { yaw: 0, pitch: 0 }, 'info');
+    expect(() => ops.setArrowTurn(env, info, 30)).toThrow(/not a floor arrow/);
+  });
+
   it('refuses to remove a scene that safety content still uses', () => {
     const env = empty();
     const a = ops.addScene(env, asset('a'));

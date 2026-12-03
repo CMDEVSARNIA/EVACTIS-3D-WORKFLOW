@@ -81,6 +81,15 @@ export const EDITOR = {
     sizeEquipment: 'Equipment signs',
     size: 'Size',
     sizeHint: 'On top of the tour’s size for this kind of hotspot (Hotspot sizes).',
+    arrowTurn: 'Arrow direction',
+    arrowTurnValue: (deg: number) =>
+      deg === 0 ? 'Straight ahead' : deg < 0 ? `${-deg}° left` : `${deg}° right`,
+    arrowTurnHint:
+      'Turn the arrow on the floor, for example into a side door. Straight ahead points away from where the reader stands.',
+    arrowTowardsTarget: 'Point at the next scene',
+    arrowTowardsTargetNone:
+      'Place both scenes on the same floor plan to point the arrow from the plan.',
+    arrowStraight: 'Straight ahead',
     // Link style
     linkStyle: 'Link style',
     linkStyleHint:
@@ -237,6 +246,7 @@ export const EDITOR = {
       floorArrows: 'Floor arrows for links',
       hotspotSizes: 'Hotspot sizes',
       hotspotSize: 'Hotspot size',
+      arrowTurn: 'Arrow direction',
       removeHotspot: 'Remove hotspot',
       editActions: 'Edit actions',
       addLink: 'Add link',
@@ -335,6 +345,15 @@ export const EDITOR = {
     size: 'Taille',
     sizeHint:
       'En plus de la taille de la visite pour ce genre de point d’intérêt (Taille des points d’intérêt).',
+    arrowTurn: 'Direction de la flèche',
+    arrowTurnValue: (deg: number) =>
+      deg === 0 ? 'Droit devant' : deg < 0 ? `${-deg}° à gauche` : `${deg}° à droite`,
+    arrowTurnHint:
+      'Tournez la flèche au sol, par exemple vers une porte latérale. Droit devant pointe à l’opposé de l’endroit où se tient le lecteur.',
+    arrowTowardsTarget: 'Pointer vers la scène suivante',
+    arrowTowardsTargetNone:
+      'Placez les deux scènes sur le même plan d’étage pour orienter la flèche d’après le plan.',
+    arrowStraight: 'Droit devant',
     linkStyle: 'Style des liens',
     linkStyleHint:
       'Les nouveaux liens sont des flèches au sol, allumées l’une après l’autre vers la scène suivante, avec une marche : la vue se tourne vers le lien puis avance dans la scène suivante.',
@@ -491,6 +510,7 @@ export const EDITOR = {
       floorArrows: 'Flèches au sol pour les liens',
       hotspotSizes: 'Taille des points d’intérêt',
       hotspotSize: 'Taille du point d’intérêt',
+      arrowTurn: 'Direction de la flèche',
       removeHotspot: 'Supprimer le point d’intérêt',
       editActions: 'Modifier les actions',
       addLink: 'Ajouter un lien',

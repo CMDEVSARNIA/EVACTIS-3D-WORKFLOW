@@ -15,6 +15,7 @@ import { setTimeRange } from './contentOps.ts';
 import { suggestLinks, type LinkSuggestion } from './autolink.ts';
 import * as ops from './ops.ts';
 import { SizeControl } from './SizeControl.tsx';
+import type { EditorStrings } from './strings.ts';
 import { Preview } from './Preview.tsx';
 import type { DocumentState, DocumentStore } from './store.ts';
 import { refusal } from './useDocument.ts';
@@ -52,9 +53,71 @@ const APPEARANCES = {
 type AppearanceKey = keyof typeof APPEARANCES;
 
 const appearanceKey = (a: Hotspot['appearance']): AppearanceKey | null =>
-  (Object.keys(APPEARANCES) as AppearanceKey[]).find(
-    (k) => JSON.stringify(APPEARANCES[k]) === JSON.stringify(a),
-  ) ?? null;
+  a.kind === 'floor-arrow'
+    ? 'floor-arrow' // with or without a turn
+    : ((Object.keys(APPEARANCES) as AppearanceKey[]).find(
+        (k) => JSON.stringify(APPEARANCES[k]) === JSON.stringify(a),
+      ) ?? null);
+
+/**
+ * A floor arrow's direction on the floor: a slider (5° steps), "point at the next scene"
+ * from the floor plan (a suggestion the author applies and checks) and "straight ahead".
+ */
+function ArrowTurnControl({
+  turn,
+  towards,
+  onChange,
+  strings: e,
+}: {
+  turn: number;
+  /** The turn that points at the next scene, from the plan; null when unknown. */
+  towards: number | null;
+  onChange: (turn: number) => void;
+  strings: EditorStrings;
+}) {
+  const id = useId();
+  return (
+    <div className="evx-form-row" data-testid="arrow-turn">
+      <label htmlFor={id} className="flex items-baseline justify-between gap-2">
+        <span>{e.arrowTurn}</span>
+        <span className="evx-size__value" aria-hidden="true">
+          {e.arrowTurnValue(turn)}
+        </span>
+      </label>
+      <input
+        id={id}
+        type="range"
+        className="evx-size"
+        min={-180}
+        max={180}
+        step={5}
+        value={turn}
+        aria-valuetext={e.arrowTurnValue(turn)}
+        onChange={(ev) => onChange(Number(ev.target.value))}
+      />
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="evx-cta evx-cta--ghost evx-cta--small"
+          disabled={towards === null || towards === turn}
+          title={towards === null ? e.arrowTowardsTargetNone : undefined}
+          onClick={() => towards !== null && onChange(towards)}
+        >
+          {e.arrowTowardsTarget}
+        </button>
+        <button
+          type="button"
+          className="evx-cta evx-cta--ghost evx-cta--small"
+          disabled={turn === 0}
+          onClick={() => onChange(0)}
+        >
+          {e.arrowStraight}
+        </button>
+      </div>
+      <p className="evx-hint">{towards === null ? e.arrowTowardsTargetNone : e.arrowTurnHint}</p>
+    </div>
+  );
+}
 
 function LocalizedInputs({
   labels,
@@ -513,6 +576,20 @@ export function TourEditor({
                 )
               }
             />
+            {hotspot.appearance.kind === 'floor-arrow' && (
+              <ArrowTurnControl
+                turn={hotspot.appearance.turn ?? 0}
+                towards={ops.arrowTurnTowardsTarget(env, hotspot.id)}
+                onChange={(v) =>
+                  edit(
+                    e.labels.arrowTurn,
+                    (d) => ops.setArrowTurn(d, hotspot.id, v),
+                    `turn:${hotspot.id}`,
+                  )
+                }
+                strings={e}
+              />
+            )}
             {hotspot.position.kind === 'spherical' && (
               <p className="text-sm">
                 <span className="evx-dt">{e.direction}</span> {e.degrees(hotspot.position.yaw)} ·{' '}

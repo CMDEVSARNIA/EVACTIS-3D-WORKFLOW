@@ -11,7 +11,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 interface Doc {
   settings: { hotspotSize: { links: number; information: number; equipment: number } };
-  hotspots: { id: string; size?: number }[];
+  hotspots: { id: string; size?: number; appearance: { kind: string; turn?: number } }[];
   equipment: { id: string; size?: number; confirmed?: unknown }[];
 }
 const doc = async (page: Page): Promise<Doc> =>
@@ -70,4 +70,42 @@ test('sizes hotspots for the whole tour, one hotspot, and one equipment item', a
   const fe = d.equipment.find((e) => e.id === 'fe-101')!;
   expect(fe.size).toBe(2);
   expect(fe.confirmed).toBeTruthy();
+});
+
+test('turns a floor arrow by hand or towards the next scene from the plan', async ({ page }) => {
+  await page.goto(DEMO);
+  await page.getByRole('button', { name: 'Open project…' }).click();
+  await expect(page.getByTestId('preview')).toHaveAttribute('data-ready', 'true');
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved');
+  const arrow = page.getByTestId('preview').locator('[data-hotspot-id="lobby-to-corridor"]');
+  await arrow.dispatchEvent('click');
+  const turn = page.getByTestId('arrow-turn');
+  await expect(turn).toBeVisible();
+  const chevron = () => arrow.locator('.evx-viewer__floor-chevron').first().getAttribute('points');
+  const before = await chevron();
+
+  // By hand: 45° to the left; the preview turns the chevrons.
+  let n = await saves(page);
+  await turn.getByRole('slider', { name: 'Arrow direction' }).fill('-45');
+  let d = await saved(page, n);
+  expect(d.hotspots.find((h) => h.id === 'lobby-to-corridor')!.appearance).toEqual({
+    kind: 'floor-arrow',
+    turn: -45,
+  });
+  await expect.poll(chevron).not.toBe(before);
+  await expect(turn).toContainText('45° left');
+
+  // From the plan: towards the corridor scene; then straight ahead again.
+  n = await saves(page);
+  await turn.getByRole('button', { name: 'Point at the next scene' }).click();
+  d = await saved(page, n);
+  const towards = d.hotspots.find((h) => h.id === 'lobby-to-corridor')!.appearance.turn ?? 0;
+  expect(towards).not.toBe(-45);
+  n = await saves(page);
+  await turn.getByRole('button', { name: 'Straight ahead' }).click();
+  d = await saved(page, n);
+  expect(d.hotspots.find((h) => h.id === 'lobby-to-corridor')!.appearance).toEqual({
+    kind: 'floor-arrow',
+  });
+  await expect.poll(chevron).toBe(before);
 });

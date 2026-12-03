@@ -27,7 +27,10 @@ Studio makes no network requests.
    plan positions, GPS or capture order) are offered; you accept each one. Links are
    **floor arrows**: place them on the floor where the next scene is (in front of the
    door), and they light up one chevron after another towards it; following one is a
-   walk-through (the view turns to the arrow and moves on into the next scene). Each
+   walk-through (the view turns to the arrow and moves on into the next scene). An
+   arrow points away from the reader; for a side door, set its **Arrow direction**
+   (slider) or press **Point at the next scene** (from the floor plan, when both scenes
+   are placed on it) and check it in the preview. Each
    link's **Appearance** can be an arrow button instead; **Use floor arrows for all
    links** (scene panel, **Link style**) converts links made before. **Hotspot sizes**
    (scene panel) makes links, information and equipment signs smaller or larger for the
@@ -101,7 +104,10 @@ ne sont jamais téléversés et Studio ne fait aucune requête réseau.
    ou ordre de capture); vous acceptez chacun. Les liens sont des **flèches au sol** :
    placez-les sur le sol, là où se trouve la scène suivante (devant la porte); elles
    s’allument l’une après l’autre dans sa direction, et les suivre est une marche (la vue
-   se tourne vers la flèche puis avance dans la scène suivante). L’**Apparence** de chaque
+   se tourne vers la flèche puis avance dans la scène suivante). Une flèche pointe à
+   l’opposé du lecteur; pour une porte latérale, réglez sa **Direction de la flèche**
+   (curseur) ou appuyez sur **Pointer vers la scène suivante** (d’après le plan, si les
+   deux scènes y sont placées), puis vérifiez dans l’aperçu. L’**Apparence** de chaque
    lien peut aussi être un bouton flèche; **Flèches au sol pour les liens** (panneau de
    la scène, **Style des liens**) convertit les liens créés avant. **Taille des points
    d’intérêt** (panneau de la scène) réduit ou agrandit les liens, l’information et les
