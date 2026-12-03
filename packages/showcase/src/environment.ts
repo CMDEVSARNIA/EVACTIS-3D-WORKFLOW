@@ -963,7 +963,12 @@ export function showcaseEnvironmentInput(options: ShowcaseOptions = {}): Environ
       { id: 'leadership', name: T('Leadership', 'Direction') },
       { id: 'first-responders', name: T('First Responders', 'Premiers intervenants') },
     ],
-    settings: { defaultAudienceId: 'staff' },
+    settings: {
+      defaultAudienceId: 'staff',
+      // The kit's 96 px signs read large on a full-HD screen; 65 % (~62 px) keeps them
+      // legible without covering the room (Evactis, 2026-12-03).
+      hotspotSize: { links: 1, information: 1, equipment: 0.65 },
+    },
   };
 }
 

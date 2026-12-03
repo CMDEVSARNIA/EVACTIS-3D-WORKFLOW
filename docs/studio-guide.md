@@ -35,7 +35,8 @@ Studio makes no network requests.
    links** (scene panel, **Link style**) converts links made before. **Hotspot sizes**
    (scene panel) makes links, information and equipment signs smaller or larger for the
    whole tour (50 % to 200 %); a hotspot's own **Size**, and an equipment item's **Sign
-   size** (Safety tab), adjust one on top of that. Sizes never change a confirmation.
+   size** (Safety tab), adjust one on top of that. Codes and labels keep readable text
+   at every size. Sizes never change a confirmation.
 4. **Floors**: add buildings and floors, import each plan, **Set scale** with two points
    and a known distance, set plan north, and **Place scene** on the plan (click, or Tab to
    the plan and use the arrow keys and Enter).
@@ -113,7 +114,8 @@ ne sont jamais téléversés et Studio ne fait aucune requête réseau.
    d’intérêt** (panneau de la scène) réduit ou agrandit les liens, l’information et les
    panneaux d’équipement pour toute la visite (50 % à 200 %); la **Taille** d’un point
    d’intérêt, et la **Taille du panneau** d’un équipement (onglet Sécurité), en ajustent
-   un seul en plus. Les tailles ne retirent jamais une confirmation.
+   un seul en plus. Les codes et étiquettes restent lisibles à toutes les tailles. Les
+   tailles ne retirent jamais une confirmation.
 4. **Étages** : ajoutez bâtiments et étages, importez chaque plan, **Définir l’échelle** avec
    deux points et une distance connue, réglez le nord du plan et **Placer une scène** sur le
    plan (clic, ou Tab jusqu’au plan puis flèches et Entrée).

@@ -32,6 +32,10 @@ describe('showcase facility', () => {
     expect(findMissingTranslations(env)).toEqual([]);
   });
 
+  it('draws equipment signs smaller than the kit default, still above the 50 % floor', () => {
+    expect(env.settings.hotspotSize.equipment).toBe(0.65);
+  });
+
   it('opens the full fire safety plan from a hotspot', () => {
     expect(env.documents.map((d) => d.id)).toContain('fire-safety-plan');
     const opening = env.hotspots.filter((h) =>

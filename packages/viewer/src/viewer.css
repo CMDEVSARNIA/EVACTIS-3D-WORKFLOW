@@ -56,7 +56,8 @@
 /*
  * Sizes scale with --evx-hotspot-scale (the tour's hotspot sizes, 0.5 to 2). In the
  * scene the floor is 24 px (WCAG 2.2 target size, assumption 77) instead of the kit's
- * 44 px, which stays on the toolbar: smaller hotspots must really get smaller.
+ * 44 px, which stays on the toolbar: smaller hotspots must really get smaller. Text on
+ * a hotspot stops shrinking at 11 px (codes) and 12 px (labels), so it stays readable.
  */
 .evx-viewer__hotspot.evx-btn {
   --evx-btn-size: calc(56px * var(--evx-hotspot-scale, 1));
@@ -76,9 +77,9 @@
   --evx-sign-size: calc(56px * var(--evx-hotspot-scale, 1));
 }
 .evx-viewer__hotspot.evx-symbol {
-  min-inline-size: calc(44px * var(--evx-hotspot-scale, 1));
-  block-size: calc(44px * var(--evx-hotspot-scale, 1));
-  font-size: calc(0.8125rem * var(--evx-hotspot-scale, 1));
+  min-inline-size: max(24px, calc(44px * var(--evx-hotspot-scale, 1)));
+  block-size: max(24px, calc(44px * var(--evx-hotspot-scale, 1)));
+  font-size: max(0.6875rem, calc(0.8125rem * var(--evx-hotspot-scale, 1)));
 }
 .evx-viewer__hotspot--selected {
   outline: 3px solid var(--evx-green);
@@ -104,7 +105,7 @@
   border-radius: 8px;
   background: rgb(10 47 91 / 0.9);
   color: var(--evx-white);
-  font: 600 calc(0.9375rem * var(--evx-hotspot-scale, 1)) / 1.2 var(--evx-font-body);
+  font: 600 max(0.75rem, calc(0.9375rem * var(--evx-hotspot-scale, 1))) / 1.2 var(--evx-font-body);
   box-shadow: var(--evx-shadow-soft);
   cursor: pointer;
 }

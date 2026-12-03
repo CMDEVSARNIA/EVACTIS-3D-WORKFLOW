@@ -20,6 +20,8 @@ on a public website.
   in the east corridor; a posted evacuation plan on the wall in both places.
 - A training module ("New staff safety orientation"): find the AED, the range's gas shut-off,
   leave by the nearest exit, and a shelter-in-place question.
+- Equipment signs at 65 % of the kit size (`settings.hotspotSize.equipment`), so they
+  read on a full-HD screen without covering the rooms; Studio's "Hotspot sizes" changes it.
 - A fire drill ("Sound the alarm (drill)" by the pull station in reception) and the smoke
   view (menu → settings → Conditions).
 

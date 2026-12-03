@@ -485,7 +485,9 @@ makes network calls at runtime.
     multiplied and kept within 50 % to 200 %. In the scene the minimum is 24 px (WCAG 2.2,
     assumption 77), so the kit's 44 px floor applies to the toolbar only; a large floor
     arrow close to the reader shrinks to stay in front of the camera. Sizes are cosmetic:
-    they keep a safety confirmation. VR keeps its own fixed sizes.
+    they keep a safety confirmation. VR keeps its own fixed sizes. Text on a hotspot stops
+    shrinking at 11 px (equipment codes) and 12 px (labels). The showcase draws equipment
+    at 65 % (Evactis, 2026-12-03).
 90. **Equipment in other scenes is suggested, never added on its own** (Evactis request,
     RC testing): "Also seen from" lists same-floor scenes within 15 m, with the
     direction from the plan (plan and scene north) and the pitch from the height that the
