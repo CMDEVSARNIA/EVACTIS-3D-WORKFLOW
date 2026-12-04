@@ -151,6 +151,12 @@ export function samplePath(points: WorldPoint[], step: number, max: number): Wor
   return out;
 }
 
+let routeIds = 0;
+const CARET_SVG =
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CROSS_SVG =
+  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
+
 export class RouteLayer {
   readonly el: HTMLDivElement;
   readonly banner: HTMLDivElement;
@@ -158,6 +164,12 @@ export class RouteLayer {
   private heading: { yaw: number; pitch: number } | null = null;
   /** GLB and splat scenes: points along the route drawn on the model's floor. */
   private path: WorldPoint[] | null = null;
+  /**
+   * Above the toolbar (narrow frames) the banner is one row until the reader opens it,
+   * so it hides as little of the way ahead as possible; a choice closes it again.
+   */
+  private expanded = false;
+  private more: HTMLButtonElement | null = null;
 
   constructor(
     host: HTMLElement,
@@ -203,6 +215,8 @@ export class RouteLayer {
     this.banner.hidden = !view;
     if (!view) {
       this.banner.replaceChildren();
+      this.more = null;
+      this.setExpanded(false);
       return;
     }
     const r = view.route;
@@ -228,8 +242,32 @@ export class RouteLayer {
     title.className = 'evx-viewer__route-title';
     title.innerHTML = iconSvg('evac-route', { title: '' });
     const label = document.createElement('span');
-    label.textContent = `${r.priority === 'primary' ? t.primaryRoute : t.secondaryRoute}: ${name}`;
+    label.className = 'evx-viewer__route-label';
+    const kind = document.createElement('span');
+    kind.className = 'evx-viewer__route-kind';
+    kind.textContent = `${r.priority === 'primary' ? t.primaryRoute : t.secondaryRoute}: `;
+    label.append(kind, name);
     title.append(label);
+    // One-row form only (hidden by the stylesheet otherwise): open/close, and close route.
+    const actionsId = `evx-route-actions-${++routeIds}`;
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'evx-viewer__route-more';
+    more.setAttribute('aria-label', t.routeOptions);
+    more.setAttribute('aria-controls', actionsId);
+    more.innerHTML = CARET_SVG;
+    more.addEventListener('click', () => this.setExpanded(!this.expanded));
+    title.addEventListener('click', () => this.setExpanded(!this.expanded));
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'evx-viewer__route-x';
+    x.setAttribute('aria-label', t.closeRoute);
+    x.innerHTML = CROSS_SVG;
+    x.addEventListener('click', this.actions.close);
+    const head = document.createElement('div');
+    head.className = 'evx-viewer__route-head';
+    head.append(title, more, x);
+    this.more = more;
     const hint = document.createElement('p');
     hint.className = 'evx-viewer__route-hint';
     hint.setAttribute('aria-live', 'polite');
@@ -240,12 +278,16 @@ export class RouteLayer {
         : t.offRoute;
     const buttons = document.createElement('div');
     buttons.className = 'evx-viewer__route-actions';
+    buttons.id = actionsId;
     const button = (text: string, fn: () => void, cls = '') => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `evx-viewer__route-button ${cls}`.trim();
       b.textContent = text;
-      b.addEventListener('click', fn);
+      b.addEventListener('click', () => {
+        this.setExpanded(false);
+        fn();
+      });
       buttons.append(b);
       return b;
     };
@@ -256,8 +298,16 @@ export class RouteLayer {
       ).dataset.routeId = view.alternative.id;
     button(t.floorPlan, this.actions.plan);
     button(t.closeRoute, this.actions.close, 'evx-viewer__route-close');
-    this.banner.replaceChildren(title, hint, buttons);
+    this.banner.replaceChildren(head, hint, buttons);
+    this.setExpanded(this.expanded);
     this.update();
+  }
+
+  private setExpanded(open: boolean): void {
+    this.expanded = open;
+    if (open) this.banner.dataset.expanded = '';
+    else delete this.banner.dataset.expanded;
+    this.more?.setAttribute('aria-expanded', String(open));
   }
 
   /** Repositions the chevrons for the current camera (after each rendered frame). */

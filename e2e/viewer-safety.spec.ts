@@ -245,17 +245,32 @@ for (const s of placements) {
         expect(layout.covered, 'arrows under the banner').toBe(0);
       } else {
         expect(layout.banner.bottom).toBeLessThanOrEqual(layout.toolbarTop);
-        // Only the nearest arrows may sit behind it; the way ahead stays visible.
-        expect(layout.covered, 'arrows under the banner').toBeLessThanOrEqual(layout.arrows / 2);
-      }
-      // Its buttons can be pressed (nothing on top of them).
-      const close = banner.getByRole('button', { name: 'Close route' });
-      await close.click({ trial: true });
-      if (s.height < 480) {
-        // One row on a short frame; the hint is still there for screen readers.
+        // Closed, it is one row clear of every arrow; the hint is still read out.
+        expect(layout.covered, 'arrows under the banner').toBe(0);
         expect(layout.banner.height).toBeLessThan(64);
         await expect(banner.locator('.evx-viewer__route-hint')).toHaveText(/./);
+        await expect(banner.getByRole('button', { name: 'Floor plan' })).toBeHidden();
+        // Opened on demand: the hint and the full buttons, 44 px targets.
+        const more = banner.getByRole('button', { name: 'Route options' });
+        await expect(more).toHaveAttribute('aria-expanded', 'false');
+        await more.click();
+        await expect(more).toHaveAttribute('aria-expanded', 'true');
+        const plan = banner.getByRole('button', { name: 'Floor plan' });
+        await expect(plan).toBeVisible();
+        expect((await plan.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect(
+          (await banner.boundingBox())!.y + (await banner.boundingBox())!.height,
+        ).toBeLessThanOrEqual(layout.toolbarTop);
+        // A choice closes it again.
+        await plan.click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(more).toHaveAttribute('aria-expanded', 'false');
       }
+      // Its close button can be pressed (nothing on top of it).
+      const close = banner.getByRole('button', { name: 'Close route' });
+      await close.click({ trial: true });
       await close.click();
       await expect(banner).toBeHidden();
     });

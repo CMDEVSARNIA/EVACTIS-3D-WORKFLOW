@@ -323,8 +323,8 @@
  * Route banner: what to follow, the alternative route, the floor plan. It must not hide
  * the arrows and the exit it describes, so with a skin it sits in the top row between
  * the top-left and top-right chrome when there is room (data-route-at="top"), otherwise
- * just above the bottom chrome and the training panel, in a compact form. Without a skin
- * it stays at the top.
+ * just above the bottom chrome and the training panel, as one row that opens on demand.
+ * Without a skin it stays at the top.
  */
 .evx-viewer__route {
   position: absolute;
@@ -386,30 +386,116 @@
 .evx-viewer[data-route-at='top'] .evx-viewer__route {
   inset: 12px calc(var(--evx-top-right, 0px) + 12px) auto calc(var(--evx-top-left, 0px) + 12px);
 }
+.evx-viewer__route-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+.evx-viewer__route-head > .evx-viewer__route-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.evx-viewer__route-more,
+.evx-viewer__route-x {
+  display: none;
+}
+/*
+ * Above the toolbar (narrow frames): one row (icon, route name, options, close) until
+ * the reader opens it, so the arrows ahead stay in view. Opened, it shows the hint and
+ * the full buttons; a choice closes it again. The hint is always read out.
+ */
 .evx-viewer[data-route-at='bottom'] .evx-viewer__route {
   inset: auto 12px calc(var(--evx-inset-bottom, 84px) + var(--evx-training-h, 0px) + 12px);
-  gap: 4px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+}
+/* Closed, it is only as wide as its row, at the start side: the arrows run up the middle. */
+.evx-viewer[data-route-at='bottom'] .evx-viewer__route:not([data-expanded]) {
+  inset-inline-end: auto;
+  inline-size: max-content;
+  max-inline-size: min(40rem, calc(100% - 24px));
+  margin-inline: 0;
 }
 .evx-viewer[data-route-at='bottom'] .evx-viewer__route-title {
   font-size: 0.9rem;
+  cursor: pointer;
+}
+.evx-viewer[data-route-at='bottom']
+  .evx-viewer__route:not([data-expanded])
+  .evx-viewer__route-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-inline-size: 0;
+}
+.evx-viewer[data-route-at='bottom'] .evx-viewer__route-more,
+.evx-viewer[data-route-at='bottom'] .evx-viewer__route:not([data-expanded]) .evx-viewer__route-x {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 8px;
+  background: var(--evx-navy);
+  padding: 0;
+  color: var(--evx-white);
+  cursor: pointer;
+}
+.evx-viewer[data-route-at='bottom'] .evx-viewer__route-x {
+  background: transparent;
+}
+.evx-viewer__route-more:focus-visible,
+.evx-viewer__route-x:focus-visible {
+  outline: 3px solid var(--evx-green);
+  outline-offset: 2px;
+}
+.evx-viewer__route[data-expanded] .evx-viewer__route-more > svg {
+  transform: rotate(180deg);
+}
+.evx-viewer[data-route-at='bottom']
+  .evx-viewer__route:not([data-expanded])
+  .evx-viewer__route-actions {
+  display: none;
+}
+.evx-viewer[data-route-at='bottom'] .evx-viewer__route:not([data-expanded]) .evx-viewer__route-hint,
+.evx-viewer[data-route-at='bottom']
+  .evx-viewer__route[data-priority='primary']:not([data-expanded])
+  .evx-viewer__route-kind {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .evx-viewer[data-route-at='bottom'] .evx-viewer__route-hint {
   font-size: 0.85rem;
+  padding-inline-end: 6px;
+}
+.evx-viewer[data-route-at='bottom'] .evx-viewer__route-actions {
+  padding: 0 6px 6px 0;
 }
 .evx-viewer[data-route-at='bottom'] .evx-viewer__route-button {
-  min-block-size: 32px;
+  min-block-size: 44px;
   padding: 4px 12px;
   font-size: 0.85rem;
 }
-/* Short frames (a phone on its side): one row; the hint is still read out. */
+/* Short frames (a phone on its side): opened, it is still one row; the hint is read out. */
 @media (max-height: 480px) {
-  .evx-viewer[data-route-at='bottom'] .evx-viewer__route:not([hidden]) {
+  .evx-viewer[data-route-at='bottom'] .evx-viewer__route[data-expanded]:not([hidden]) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 12px;
     max-inline-size: 56rem;
+  }
+  .evx-viewer[data-route-at='bottom'] .evx-viewer__route-head {
+    flex: 1 1 14rem;
+  }
+  .evx-viewer[data-route-at='bottom'] .evx-viewer__route-actions {
+    padding: 0;
   }
   .evx-viewer[data-route-at='bottom'] .evx-viewer__route-hint {
     position: absolute;

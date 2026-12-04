@@ -511,11 +511,14 @@ makes network calls at runtime.
 
 93. **The route banner keeps off the middle of the view** (Evactis, 2026-12-04, from the
     website demo): with a skin it sits in the top row between the top-left and top-right
-    chrome when that gap is at least 360 px, otherwise just above the bottom chrome (and
-    any training panel) in a compact form; on frames under 480 px tall it is one row and
-    the hint is kept for screen readers only. Video controls and captions stack above a
-    bottom banner. Without a skin it stays at the top. Checked at 1280×800, 1200×675,
-    390×844 and 844×390 (`e2e/viewer-safety.spec.ts`).
+    chrome when that gap is at least 360 px. Otherwise it sits just above the bottom chrome
+    (and any training panel) as **one row, closed by default**: icon, route name (cut with
+    an ellipsis; "Evacuation route:" is read out, not shown), "Route options" and "Close
+    route" (44 px), only as wide as its content at the start side, so it covers no arrow.
+    Opened, it shows the hint and the full buttons; a choice closes it again. The hint is
+    always read out. Video controls and captions stack above a bottom banner. Without a
+    skin it stays at the top. Checked at 1280×800, 1200×675, 390×844 and 844×390
+    (`e2e/viewer-safety.spec.ts`).
 
 ## Requirements added by Evactis
 
