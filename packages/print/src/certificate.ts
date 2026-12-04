@@ -1,6 +1,6 @@
 /**
- * Training completion certificate (Phase 8): one landscape letter page, bilingual
- * (English then French) like posted plans. Made on the learner's device from the
+ * Training completion record (Phase 8; "certificate" in code): one landscape letter
+ * page, bilingual (English then French) like posted plans. Made on the learner's device from the
  * module result; nothing is sent anywhere and the PDF carries no tracking.
  */
 import { C, Canvas, PAPER, type PrintFonts } from './canvas.ts';
@@ -17,7 +17,7 @@ export interface CertificateData {
 }
 
 export const CERTIFICATE = {
-  title: { en: 'Certificate of completion', fr: 'Attestation de réussite' },
+  title: { en: 'Completion record', fr: 'Relevé de formation' },
   completed: { en: 'has completed', fr: 'a terminé' },
   at: { en: 'at', fr: 'à' },
   result: {
@@ -25,8 +25,8 @@ export const CERTIFICATE = {
     fr: (s: number, m: number, p: number, d: string) => `Résultat : ${s} / ${m} (${p} %), ${d}`,
   },
   offline: {
-    en: 'Issued by EVACTIS 3DWORKFLOW on this device; no data was sent anywhere.',
-    fr: 'Délivrée par EVACTIS 3DWORKFLOW sur cet appareil; aucune donnée n’a été transmise.',
+    en: 'Made by EVACTIS 3DWORKFLOW on this device; no data was sent anywhere.',
+    fr: 'Produit par EVACTIS 3DWORKFLOW sur cet appareil; aucune donnée n’a été transmise.',
   },
   verify: {
     en: 'Virtual training does not replace a walk-through on site.',

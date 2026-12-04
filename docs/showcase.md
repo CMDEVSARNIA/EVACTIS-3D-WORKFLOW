@@ -14,7 +14,8 @@ on a public website.
   shows the nearer one from wherever the visitor stands, the other one tap away.
 - Two AEDs, six extinguishers, pull stations, first-aid kits, the water and gas shut-offs
   (main and kitchen range), the electrical main, the sprinkler riser and the fire alarm
-  panel. Switch the audience to **First Responders** to see the panel, riser and
+  panel. Audiences: General, Staff & contractors (the default), Emergency services and
+  Complete. Switch to **Emergency services** (or Complete) to see the panel, riser and
   electrical main.
 - The full fire safety plan (PDF, English and French) from the button in reception and
   in the east corridor; a posted evacuation plan on the wall in both places.

@@ -128,16 +128,20 @@ describe('showcase facility', () => {
     }
     const started = new Set(env.routes.flatMap((r) => r.starts.map((s) => s.sceneId)));
     expect([...started].sort()).toEqual(SCENES.map((s) => s.id).sort());
-    const nearest = (sceneId: string) => routesForScene(env, sceneId, 'staff').primary?.id;
+    const nearest = (sceneId: string) =>
+      routesForScene(env, sceneId, 'staff-contractors').primary?.id;
     for (const id of ['reception', 'boardroom', 'corridor-west', 'office'])
       expect(nearest(id), id).toBe('route-main');
     for (const id of ['corridor-east', 'breakroom', 'shelter', 'mechanical'])
       expect(nearest(id), id).toBe('route-east');
   });
 
-  it('keeps shut-offs and the fire alarm panel for first responders only', () => {
+  it('keeps shut-offs and the fire alarm panel for emergency services (and the complete view)', () => {
     for (const id of ['facp', 'riser', 'elec-main'])
-      expect(env.equipment.find((e) => e.id === id)!.audienceIds).toEqual(['first-responders']);
+      expect(env.equipment.find((e) => e.id === id)!.audienceIds).toEqual([
+        'emergency-services',
+        'complete',
+      ]);
     for (const id of ['aed-1', 'water-main', 'gas-main', 'gas-range'])
       expect(env.equipment.find((e) => e.id === id)!.audienceIds).toEqual([]);
   });

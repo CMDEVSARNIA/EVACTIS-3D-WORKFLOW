@@ -44,3 +44,6 @@ SCORM test harness. Zero cloud exposure still applies: no hosted LMS, no trackin
 accept this, strict validators warn. Plain ZIP limits (65,535 files, 4 GB) and building
 in memory suit typical tours; Phase 10 moves large packages to the Rust packager.
 SCORM namespace names are allowlisted in the URL guardrail as identifiers.
+
+**Amended 2026-12-04.** People read "completion record" (FR "relevé de formation"), not
+"certificate": the PDF certifies nothing. The schema field and code keep `certificate`.

@@ -3,7 +3,7 @@
  * Performance budgets for what people download or load (gzipped). The Viewer core,
  * everything needed to show a panorama with Three.js, must stay under 300 KB; the other
  * budgets sit about 10–20 % above today's sizes so growth is a decision, not a drift.
- * Lazy chunks load only when a feature is used (PDF reader, certificate, GLB, VR).
+ * Lazy chunks load only when a feature is used (PDF reader, completion record, GLB, VR).
  * A pattern's `*` matches a build hash; the largest matching file is measured.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -21,7 +21,7 @@ const BUDGETS = [
   // Lazy features.
   ['packages/viewer/player-dist/pdf.js', 110],
   ['packages/viewer/player-dist/pdf.worker.js', 440],
-  ['packages/viewer/player-dist/certificate.js', 720],
+  ['packages/viewer/player-dist/completion-record.js', 720],
   ['packages/viewer/player-dist/GLTFLoader.js', 18],
   ['packages/viewer/player-dist/vr.js', 7],
   ['packages/viewer/player-dist/splat.js', 6],

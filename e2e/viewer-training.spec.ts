@@ -97,7 +97,9 @@ test('find your nearest exit: hint, route, question, checklist; not passed with 
   await expect(results).toContainText('Score: 2 / 3 (67 %)');
   await expect(results).toContainText('Not passed: the pass mark is 80 %.');
   await expect(results.locator('li[data-status="hinted"]')).toHaveCount(1);
-  await expect(results.getByRole('button', { name: 'Download certificate (PDF)' })).toHaveCount(0);
+  await expect(
+    results.getByRole('button', { name: 'Download completion record (PDF)' }),
+  ).toHaveCount(0);
   expect(await contrastProblems(page, 'dialog[open]'), 'results').toEqual([]);
   await results.getByRole('button', { name: 'Close' }).click();
   await expect(panel(page)).toBeHidden();
@@ -148,9 +150,9 @@ test('locate the AED on floor 2: navigate, find the sign, answer; certificate PD
   await results.getByLabel('Your name (as it should appear)').fill('Marie-Ève Tremblay');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    results.getByRole('button', { name: 'Download certificate (PDF)' }).click(),
+    results.getByRole('button', { name: 'Download completion record (PDF)' }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe('aed-floor-2-certificate.pdf');
+  expect(download.suggestedFilename()).toBe('aed-floor-2-completion-record.pdf');
   const path = await download.path();
   expect(readFileSync(path).subarray(0, 5).toString()).toBe('%PDF-');
   const text = execFileSync('pdftotext', [path, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');

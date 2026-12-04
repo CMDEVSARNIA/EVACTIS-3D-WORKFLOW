@@ -28,7 +28,7 @@ anywhere.
   equipment register (CSV, Excel, PDF).
 - Live layers (smoke conditions), animated regions, spatial sound, albums and documents.
 - Training modules (find an item, reach the nearest exit, hazard hunts, questions) with
-  scoring, checklists, certificates, and SCORM 1.2/2004 export.
+  scoring, checklists, completion records, and SCORM 1.2/2004 export.
 - Skins: the Evactis default or a client's colours and logo, checked for contrast at
   phone, tablet, desktop and kiosk sizes.
 - Delivery in every form: per-facility installer, `.evx` file, portable folder,
@@ -68,7 +68,7 @@ anywhere.
   whole into memory; the single file keeps panoramas at 2048 px per face.
 - Safety signs follow ISO 7010 conventions but are not certified artwork.
 - The desktop Viewer does not connect to a Site Server; collaboration is in the browser.
-- Certificates carry the name the learner types; they are not verifiable records.
+- Completion records carry the name the learner types; they are not verifiable records.
 
 ## Français
 
@@ -99,7 +99,7 @@ n’est jamais transmis.
 - Couches en direct (conditions de fumée), zones animées, son spatial, albums et
   documents.
 - Modules de formation (trouver un objet, atteindre la sortie la plus proche, chasse aux
-  dangers, questions) avec pointage, listes de vérification, attestations et export
+  dangers, questions) avec pointage, listes de vérification, relevés de formation et export
   SCORM 1.2/2004.
 - Habillages : celui d’Evactis par défaut, ou les couleurs et le logo d’un client,
   vérifiés pour le contraste aux tailles téléphone, tablette, bureau et borne.
@@ -150,5 +150,5 @@ n’est jamais transmis.
   illustrations certifiées.
 - Le Viewer de bureau ne se connecte pas à un Site Server; la collaboration se fait dans
   le navigateur.
-- Les attestations portent le nom tapé par l’apprenant; ce ne sont pas des documents
-  vérifiables.
+- Les relevés de formation portent le nom tapé par l’apprenant; ce ne sont pas des
+  documents vérifiables.

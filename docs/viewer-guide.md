@@ -49,7 +49,7 @@ runs entirely on your computer or your organisation's network; nothing is sent a
 **Training modules** lists the modules for your audience. A module guides you step by
 step (find an item, reach the nearest exit, spot hazards, answer questions). A **Hint**
 halves a step's points; **Skip step** gives none. At the end you see your score against
-the pass mark and can save a certificate (it carries the name you type). The
+the pass mark and can save a completion record (PDF; it carries the name you type). The
 **Training checklist** shows what remains.
 
 ### Other controls
@@ -119,8 +119,8 @@ votre organisation; rien n’est transmis.
 guide étape par étape (trouver un objet, atteindre la sortie la plus proche, repérer des
 dangers, répondre à des questions). Un **Indice** réduit de moitié les points de
 l’étape; **Passer l’étape** n’en donne aucun. À la fin, vous voyez votre résultat par
-rapport à la note de passage et pouvez enregistrer une attestation (au nom que vous
-tapez). La **Liste de vérification** montre ce qui reste à faire.
+rapport à la note de passage et pouvez enregistrer un relevé de formation (PDF, au nom
+que vous tapez). La **Liste de vérification** montre ce qui reste à faire.
 
 ### Autres commandes
 

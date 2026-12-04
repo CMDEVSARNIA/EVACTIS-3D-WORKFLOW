@@ -1280,7 +1280,7 @@
 .evx-training__reticle[hidden] {
   display: none;
 }
-.evx-training__certificate-title {
+.evx-training__record-title {
   margin-block-start: 18px;
 }
 .evx-training__modules,
@@ -1350,7 +1350,7 @@
 .evx-training__results > li[data-status='incorrect'] .evx-training__result {
   color: var(--evx-text-muted, #ccc);
 }
-.evx-training__certificate {
+.evx-training__record {
   display: grid;
   gap: 8px;
   justify-items: start;

@@ -107,7 +107,8 @@ export function scenesSeeing(p: V3, roomId: string, maxM = 13): string[] {
 
 // -------------------------------------------------------------------------- equipment
 
-const FR = ['first-responders'];
+// Emergency services see shut-offs and panels; "Complete" shows everything.
+const FR = ['emergency-services', 'complete'];
 
 export const equipmentTypes: Input['equipmentTypes'] = [
   {
@@ -631,8 +632,8 @@ function hotspots(): Input['hotspots'] {
       { yaw: -14, pitch: 4 },
       ['Welcome to the showcase', 'Bienvenue dans la vitrine'],
       [
-        'This is a fictional building, made to show what EVACTIS 3DWORKFLOW delivers. It runs entirely in your browser, with nothing sent anywhere.\n\nDrag to look around. Select the arrows on the floor to walk. Select a safety sign to see the equipment, its tag and inspection dates. Try the evacuation route button, the floor plan, and Menu → Audience → First Responders.',
-        'Ce bâtiment est fictif : il montre ce que livre EVACTIS 3DWORKFLOW. Tout fonctionne dans votre navigateur, sans rien transmettre.\n\nFaites glisser pour regarder autour. Sélectionnez les flèches au sol pour vous déplacer. Sélectionnez un panneau de sécurité pour voir l’équipement, son numéro et ses dates d’inspection. Essayez le bouton d’itinéraire d’évacuation, le plan d’étage et Menu → Public → Premiers intervenants.',
+        'This is a fictional building, made to show what EVACTIS 3DWORKFLOW delivers. It runs entirely in your browser, with nothing sent anywhere.\n\nDrag to look around. Select the arrows on the floor to walk. Select a safety sign to see the equipment, its tag and inspection dates. Try the evacuation route button, the floor plan, and Menu → Audience → Emergency services.',
+        'Ce bâtiment est fictif : il montre ce que livre EVACTIS 3DWORKFLOW. Tout fonctionne dans votre navigateur, sans rien transmettre.\n\nFaites glisser pour regarder autour. Sélectionnez les flèches au sol pour vous déplacer. Sélectionnez un panneau de sécurité pour voir l’équipement, son numéro et ses dates d’inspection. Essayez le bouton d’itinéraire d’évacuation, le plan d’étage et Menu → Public → Services d’urgence.',
       ],
     ),
     // The full fire safety plan, from the posted plan in reception and the corridor.
@@ -717,6 +718,8 @@ const modules: Input['modules'] = [
       'Repérez l’équipement important dès votre premier jour, et les deux sorties.',
     ),
     startSceneId: 'reception',
+    // A staff orientation: offered to staff and contractors, and in the complete view.
+    audienceIds: ['staff-contractors', 'complete'],
     steps: [
       {
         id: 'find-aed',
@@ -958,13 +961,13 @@ export function showcaseEnvironmentInput(options: ShowcaseOptions = {}): Environ
       },
     ],
     audiences: [
-      { id: 'staff', name: T('Staff', 'Personnel') },
-      { id: 'contractors', name: T('Contractors', 'Entrepreneurs') },
-      { id: 'leadership', name: T('Leadership', 'Direction') },
-      { id: 'first-responders', name: T('First Responders', 'Premiers intervenants') },
+      { id: 'general', name: T('General', 'Grand public') },
+      { id: 'staff-contractors', name: T('Staff & contractors', 'Personnel et entrepreneurs') },
+      { id: 'emergency-services', name: T('Emergency services', 'Services d’urgence') },
+      { id: 'complete', name: T('Complete', 'Vue complète') },
     ],
     settings: {
-      defaultAudienceId: 'staff',
+      defaultAudienceId: 'staff-contractors',
       // The kit's 96 px signs read large on a full-HD screen; 65 % (~62 px) keeps them
       // legible without covering the room (Evactis, 2026-12-03).
       hotspotSize: { links: 1, information: 1, equipment: 0.65 },

@@ -75,13 +75,13 @@ test('the evacuation route goes to the nearest exit from each part of the buildi
   }
 });
 
-test('first responders see the utilities and panels that staff do not', async ({ page }) => {
+test('emergency services see the utilities and panels that staff do not', async ({ page }) => {
   await open(page);
   await go(page, 'mechanical');
   const staff = await equipmentIds(page);
   expect(staff).toEqual(expect.arrayContaining(['equipment:water-main', 'equipment:gas-main']));
   expect(staff).not.toContain('equipment:elec-main');
-  await page.evaluate(() => window.viewer!.setAudience('first-responders'));
+  await page.evaluate(() => window.viewer!.setAudience('emergency-services'));
   await idle(page);
   const responders = await equipmentIds(page);
   expect(responders).toEqual(expect.arrayContaining(['equipment:elec-main', 'equipment:riser']));

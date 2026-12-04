@@ -177,7 +177,7 @@ makes network calls at runtime.
 - [x] **Phase 8 — Training modules** (awaiting review)
   - [x] Schema: navigate, find-item, reach-exit (nearest confirmed route), hazard-hunt, question steps; points, hints, checklist links, start scene
   - [x] Viewer: step panel, scoring (hint halves, skip zero), checklist, results vs pass mark, per-audience picker, start-module/checklist buttons, module events
-  - [x] Completion certificate PDF made on the device (lazy chunk; core bundle ~199 KB gz)
+  - [x] Completion record PDF made on the device (lazy chunk; core bundle ~199 KB gz)
   - [x] Demo facility: nearest exit, AED on floor 2 (new AED-2), office hazard hunt (boxes, spill), contractors-only orientation
   - [x] Packaged player (`packages/viewer/player`) and SCORM 1.2/2004 export (`packages/packaging`), from Studio too
   - [x] Studio Training tab: modules, steps, hazards clicked/dragged in the preview, answers, checklist, audiences, test in the Viewer, export SCORM
@@ -360,8 +360,11 @@ makes network calls at runtime.
     overlaid; the demo's are procedural (boxes, spill).
 50. **Scoring**: hint halves a step's points, skip gives none; passing needs the pass mark
     and a confirmed checklist. Scores are not stored between sessions outside an LMS.
-51. **Certificates carry the name the learner types** (pre-filled from the LMS); they are
+51. **Completion records carry the name the learner types** (pre-filled from the LMS); they are
     not verifiable records. A signed/verifiable certificate would need a site server.
+    Called a "completion record" / "relevé de formation" everywhere a person reads it, never
+    a certificate (Evactis reviewer, 2026-12-04: it certifies nothing); the code keeps
+    `certificate` as the field and function name.
 52. **SCORM reports score, completion, success and session time only** (no interactions,
     no suspend/resume). No XSDs bundled. One SCO per module.
 53. **Packages are stored ZIPs** (≤ 65,535 files, ≤ 4 GB). Since Phase 10 they are streamed

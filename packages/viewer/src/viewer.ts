@@ -828,15 +828,15 @@ export class Viewer {
     };
   }
 
-  /** Builds the completion certificate on this device (lazily loaded) and saves it. */
+  /** Builds the completion record on this device (lazily loaded) and saves it. */
   private async certificate(result: ModuleResult, name: string): Promise<void> {
-    const { certificatePdf } = await import('./certificate.ts');
+    const { certificatePdf } = await import('./completion-record.ts');
     const module = this.environment.modules.find((m) => m.id === result.moduleId)!;
     const bytes = await certificatePdf(this.environment, module, result, name);
     const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${module.id}-certificate.pdf`;
+    a.download = `${module.id}-completion-record.pdf`;
     this.element.append(a);
     a.click();
     a.remove();

@@ -240,7 +240,7 @@ describe('training certificates', () => {
     expect(run('pdfinfo', pdf)).toMatch(/792 x 612 pts/);
     const t = text(pdf).replace(/\s+/g, ' ');
     for (const s of [
-      'CERTIFICATE OF COMPLETION · ATTESTATION DE RÉUSSITE',
+      'COMPLETION RECORD · RELEVÉ DE FORMATION',
       'Marie-Ève Tremblay',
       'Find your nearest exit',
       'Trouvez la sortie la plus proche',

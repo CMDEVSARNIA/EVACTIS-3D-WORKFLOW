@@ -572,7 +572,7 @@ export class Training {
     });
     nodes.push(list);
     if (result.passed && m.certificate) {
-      const form = el('form', 'evx-training__certificate');
+      const form = el('form', 'evx-training__record');
       const label = el('label', 'evx-skin__field');
       const input = el('input', 'evx-training__name');
       input.required = true;
@@ -595,7 +595,7 @@ export class Training {
         });
       });
       nodes.push(
-        el('h3', 'evx-skin__section-title evx-training__certificate-title', t.certificate),
+        el('h3', 'evx-skin__section-title evx-training__record-title', t.certificate),
         form,
       );
     }

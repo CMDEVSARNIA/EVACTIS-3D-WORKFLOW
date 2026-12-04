@@ -1,7 +1,8 @@
 /**
- * Completion certificate, loaded only when a learner asks for one: pdf-lib, fontkit and
- * the static Inter weights live in this lazy chunk, outside the core bundle. The fonts
- * and lockup are inlined at build time, so nothing is fetched to make the PDF.
+ * Completion record PDF ("certificate" in code), loaded only when a learner asks for
+ * one: pdf-lib, fontkit and the static Inter weights live in this lazy chunk, outside
+ * the core bundle. The fonts and lockup are inlined at build time, so nothing is
+ * fetched to make the PDF.
  */
 import { certificatePdf as render } from '@evactis-3dworkflow/print';
 import regular from '@evactis-3dworkflow/brand/fonts/print/inter-latin-400-normal.woff?inline';

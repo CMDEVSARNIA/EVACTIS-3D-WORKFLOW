@@ -11,7 +11,7 @@ a decision (raise it here, with the reason, or make the change smaller).*
 | Packaged player (`player.js`) | 260 KB | 222 KB | First load of a delivered intranet/SCORM package |
 | Classic player, one file (`player-classic-dist/player.js`) | 1550 KB | 1372 KB | Packages opened from disk (no module loading there); loaded once from the local disk |
 | PDF reader (`pdf.js` + engine `pdf.worker.js`) | 110 + 440 KB | 96 + 395 KB | Only when a document is opened |
-| Training certificate (`certificate.js`) | 720 KB | 639 KB | Only when a certificate is made; carries the embedded fonts |
+| Training completion record (`completion-record.js`) | 720 KB | 639 KB | Only when a completion record is made; carries the embedded fonts |
 | GLB loader / VR / splats | 18 / 7 / 6 KB | 14 / 4 / 4 KB | Only in 3D scenes, VR |
 | Studio (`index-*.js`) | 220 KB | 189 KB | Desktop app, loaded from disk |
 | Viewer desktop shell (`index-*.js`) | 95 KB | 77 KB | |
