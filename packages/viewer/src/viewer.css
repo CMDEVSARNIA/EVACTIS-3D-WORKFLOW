@@ -413,9 +413,20 @@
 /* Closed, it is only as wide as its row, at the start side: the arrows run up the middle. */
 .evx-viewer[data-route-at='bottom'] .evx-viewer__route:not([data-expanded]) {
   inset-inline-end: auto;
+  box-sizing: border-box;
   inline-size: max-content;
   max-inline-size: min(40rem, calc(100% - 24px));
   margin-inline: 0;
+}
+/*
+ * Narrow frames (under 420 px, e.g. a phone embed): even a named row reaches the nearest
+ * arrows, so closed it is just the route icon and the toggle; the name is read out and
+ * shown when opened, and the toolbar's route button closes the route.
+ */
+.evx-viewer[data-route-at='bottom'][data-route-narrow]
+  .evx-viewer__route:not([data-expanded])
+  .evx-viewer__route-x {
+  display: none;
 }
 .evx-viewer[data-route-at='bottom'] .evx-viewer__route-title {
   font-size: 0.9rem;
@@ -460,6 +471,9 @@
   display: none;
 }
 .evx-viewer[data-route-at='bottom'] .evx-viewer__route:not([data-expanded]) .evx-viewer__route-hint,
+.evx-viewer[data-route-at='bottom'][data-route-narrow]
+  .evx-viewer__route:not([data-expanded])
+  .evx-viewer__route-label,
 .evx-viewer[data-route-at='bottom']
   .evx-viewer__route[data-priority='primary']:not([data-expanded])
   .evx-viewer__route-kind {

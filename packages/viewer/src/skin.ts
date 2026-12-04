@@ -106,6 +106,8 @@ const ICON: Record<SkinCommand, IconName> = {
  * way it stays off the middle of the view, where the route's arrows and exit are.
  */
 const ROUTE_TOP_GAP = 360;
+/** Below this width the closed route row above the toolbar is only its icon and toggle. */
+const ROUTE_NARROW = 420;
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string) => {
   const e = document.createElement(tag);
@@ -477,6 +479,7 @@ export class SkinChrome {
     s.setProperty('--evx-top-right', `${topRight}px`);
     this.host.element.dataset.routeAt =
       !topUsed && width - topLeft - topRight - 24 >= ROUTE_TOP_GAP ? 'top' : 'bottom';
+    this.host.element.toggleAttribute('data-route-narrow', width < ROUTE_NARROW);
   }
 
   // ---------------------------------------------------------------- panels
@@ -701,6 +704,7 @@ export class SkinChrome {
     style.removeProperty('--evx-top-left');
     style.removeProperty('--evx-top-right');
     delete this.host.element.dataset.routeAt;
+    this.host.element.removeAttribute('data-route-narrow');
     delete this.host.element.dataset.breakpoint;
     delete this.host.element.dataset.kiosk;
     this.root.remove();

@@ -515,10 +515,13 @@ makes network calls at runtime.
     (and any training panel) as **one row, closed by default**: icon, route name (cut with
     an ellipsis; "Evacuation route:" is read out, not shown), "Route options" and "Close
     route" (44 px), only as wide as its content at the start side, so it covers no arrow.
-    Opened, it shows the hint and the full buttons; a choice closes it again. The hint is
-    always read out. Video controls and captions stack above a bottom banner. Without a
-    skin it stays at the top. Checked at 1280×800, 1200×675, 390×844 and 844×390
-    (`e2e/viewer-safety.spec.ts`).
+    Under 420 px wide (the website's phone embed is ~342 px) even that reaches the nearest
+    arrows, so closed it is only the icon and the toggle; the name shows when opened and
+    is always read out, and the toolbar's route button closes the route. Opened, it shows
+    the hint and the full buttons; a choice closes it again. Video controls and captions
+    stack above a bottom banner. Without a skin it stays at the top. Checked (no part of
+    any arrow under the banner, banner inside the frame) at 1280×800, 1200×675, 390×844,
+    342×600 and 844×390 (`e2e/viewer-safety.spec.ts`).
 
 ## Requirements added by Evactis
 

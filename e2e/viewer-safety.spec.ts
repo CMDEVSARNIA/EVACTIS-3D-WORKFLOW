@@ -194,6 +194,8 @@ const placements = [
   { name: 'desktop', width: 1280, height: 800, at: 'top' },
   { name: 'demo frame', width: 1200, height: 675, at: 'top' },
   { name: 'phone', width: 390, height: 844, at: 'bottom' },
+  // The website's phone embed (a 390 px phone less the page margins).
+  { name: 'phone embed', width: 342, height: 600, at: 'bottom' },
   { name: 'phone on its side', width: 844, height: 390, at: 'bottom' },
 ] as const;
 
@@ -223,13 +225,9 @@ for (const s of placements) {
           .filter((e) => hit(r(e)))
           .map((e) => e.className);
         const toolbar = r(document.querySelector('.evx-skin__toolbar')!);
-        const arrows = [...document.querySelectorAll('.evx-viewer__chevron')].map((c) => {
-          const o = r(c);
-          return { x: o.left + o.width / 2, y: o.top + o.height / 2 };
-        });
-        const covered = arrows.filter(
-          (p) => p.x > b.left && p.x < b.right && p.y > b.top && p.y < b.bottom,
-        ).length;
+        const arrows = [...document.querySelectorAll('.evx-viewer__chevron')].map((c) => r(c));
+        // Any part of an arrow under the banner counts, not only its centre.
+        const covered = arrows.filter(hit).length;
         return {
           banner: b.toJSON() as DOMRect,
           chrome,
@@ -239,6 +237,8 @@ for (const s of placements) {
         };
       });
       expect(layout.chrome, 'banner overlaps the chrome').toEqual([]);
+      expect(layout.banner.left).toBeGreaterThanOrEqual(11.5);
+      expect(layout.banner.right, 'banner inside the frame').toBeLessThanOrEqual(s.width - 11.5);
       expect(layout.arrows).toBeGreaterThan(0);
       if (s.at === 'top') {
         expect(layout.banner.top).toBeLessThanOrEqual(12.5);
@@ -250,6 +250,10 @@ for (const s of placements) {
         expect(layout.banner.height).toBeLessThan(64);
         await expect(banner.locator('.evx-viewer__route-hint')).toHaveText(/./);
         await expect(banner.getByRole('button', { name: 'Floor plan' })).toBeHidden();
+        // Narrow frames: closed it is only the icon and the toggle (the name is read out).
+        const narrow = s.width < 420;
+        await expect(banner.locator('.evx-viewer__route-x')).toBeVisible({ visible: !narrow });
+        await expect(banner.locator('.evx-viewer__route-label')).toHaveText(/\w/);
         // Opened on demand: the hint and the full buttons, 44 px targets.
         const more = banner.getByRole('button', { name: 'Route options' });
         await expect(more).toHaveAttribute('aria-expanded', 'false');
@@ -268,8 +272,12 @@ for (const s of placements) {
         await page.keyboard.press('Escape');
         await expect(more).toHaveAttribute('aria-expanded', 'false');
       }
-      // Its close button can be pressed (nothing on top of it).
-      const close = banner.getByRole('button', { name: 'Close route' });
+      // Its close button can be pressed (nothing on top of it); on a narrow frame the
+      // closed row has none, and the toolbar's route button closes the route.
+      const close =
+        s.width < 420
+          ? page.locator('.evx-skin button[data-command="evac-route"]:visible').first()
+          : banner.getByRole('button', { name: 'Close route' });
       await close.click({ trial: true });
       await close.click();
       await expect(banner).toBeHidden();
