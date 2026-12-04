@@ -6,7 +6,7 @@ import { idle } from './viewer-helpers';
  * The showcase facility (a fictional building for sales and the website), packaged as an
  * intranet bundle, the folder that goes on a website, opened with the network blocked:
  * the welcome, the fire safety plan, each part of the building sent to its nearest exit,
- * and the first-responder layer.
+ * the emergency-services layer and room names on the floor plan.
  */
 const SHOWCASE = 'http://127.0.0.1:4182/index.html';
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -86,4 +86,35 @@ test('emergency services see the utilities and panels that staff do not', async 
   const responders = await equipmentIds(page);
   expect(responders).toEqual(expect.arrayContaining(['equipment:elec-main', 'equipment:riser']));
   await page.screenshot({ path: test.info().outputPath('mechanical-responders.png') });
+});
+
+test('floor plan room names fit their rooms and never overlap', async ({ page }) => {
+  for (const size of [
+    { width: 1600, height: 900 },
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    await open(page);
+    // Resolves when the dialog closes, so it is not awaited.
+    await page.evaluate(() => {
+      void window.viewer!.showFloorPlan();
+    });
+    const names = page.locator('dialog[open] .evx-viewer__plan-zone');
+    await expect(names).toHaveCount(7);
+    const boxes = await names.evaluateAll((els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { name: e.textContent, l: r.left, t: r.top, r: r.right, b: r.bottom };
+      }),
+    );
+    for (const [i, a] of boxes.entries())
+      for (const c of boxes.slice(i + 1))
+        expect(
+          a.l < c.r && c.l < a.r && a.t < c.b && c.t < a.b,
+          `${size.width}×${size.height}: ${a.name} overlaps ${c.name}`,
+        ).toBe(false);
+    await page.screenshot({ path: test.info().outputPath(`plan-${size.width}.png`) });
+    await page.keyboard.press('Escape');
+  }
 });

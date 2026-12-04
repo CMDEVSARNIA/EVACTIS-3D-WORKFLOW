@@ -375,6 +375,39 @@ export interface PlanViewOptions {
 
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 
+/** Line height of plan room names, in em. */
+const LINE_EM = 1.1;
+/** Average advance of Inter Bold in mixed case, in em (a little generous). */
+const CHAR_EM = 0.62;
+
+/**
+ * Size (plan pixels) and lines for a room name so it stays inside its room's box: one
+ * line, or two where that lets it be larger; never above `max`, so big rooms keep the
+ * usual size and small ones no longer spill over their neighbours' names.
+ */
+export function fitZoneLabel(
+  name: string,
+  boxW: number,
+  boxH: number,
+  max: number,
+): { size: number; lines: string[] } {
+  const words = name.trim().split(/\s+/);
+  const options: string[][] = [[words.join(' ')]];
+  for (let i = 1; i < words.length; i++)
+    options.push([words.slice(0, i).join(' '), words.slice(i).join(' ')]);
+  let best = { size: 0, lines: options[0]! };
+  for (const lines of options) {
+    const longest = Math.max(...lines.map((l) => l.length));
+    const size = Math.min(
+      max,
+      (boxW * 0.9) / (longest * CHAR_EM),
+      (boxH * 0.8) / (lines.length * LINE_EM),
+    );
+    if (size > best.size * 1.05) best = { size, lines };
+  }
+  return best;
+}
+
 /** Floors that have a plan, lowest first. */
 export function planFloors(env: Environment): Floor[] {
   return allFloors(env)
@@ -435,8 +468,22 @@ function planContent(o: PlanViewOptions, select: (floorId: string) => void): Nod
   for (const z of env.zones.filter((z) => z.floorId === floor.id)) {
     const cx = z.polygon.reduce((s, p) => s + p.x, 0) / z.polygon.length;
     const cy = z.polygon.reduce((s, p) => s + p.y, 0) / z.polygon.length;
+    const xs = z.polygon.map((p) => p.x);
+    const ys = z.polygon.map((p) => p.y);
+    const label = fitZoneLabel(
+      localize(z.name, lang),
+      Math.max(...xs) - Math.min(...xs),
+      Math.max(...ys) - Math.min(...ys),
+      W / 34,
+    );
+    const lines = label.lines
+      .map(
+        (line, i) =>
+          `<tspan x="${cx}" dy="${i === 0 ? -((label.lines.length - 1) / 2) * LINE_EM : LINE_EM}em">${escapeXml(line)}</tspan>`,
+      )
+      .join('');
     svgParts.push(
-      `<text class="evx-viewer__plan-zone" x="${cx}" y="${cy}" font-size="${W / 24}">${escapeXml(localize(z.name, lang))}</text>`,
+      `<text class="evx-viewer__plan-zone" x="${cx}" y="${cy}" font-size="${label.size}">${lines}</text>`,
     );
   }
   const routes = o.route ? [o.route] : [];

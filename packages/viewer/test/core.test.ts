@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AssetError, checkedResolver, corsMode, resolveAsset, resolveBase } from '../src/assets.ts';
 import { Emitter } from '../src/events.ts';
 import { floorShape } from '../src/hotspots.ts';
+import { fitZoneLabel } from '../src/safety.ts';
 import { angles, direction, wrapYaw, yawDelta } from '../src/math.ts';
 import { FACES, FACE_BASIS, facePixelDirection, facePoint } from '../src/panorama/cube.ts';
 import { ViewerState } from '../src/state.ts';
@@ -239,5 +240,25 @@ describe('floor arrows', () => {
     expect(Math.abs(tip!.z - tail!.z)).toBeLessThan(1e-6);
     expect((tip!.z + tail!.z) / 2).toBeCloseTo(4, 6); // still centred on its spot
     expect(across(0, ahead(4), 1, -90)).toBeCloseTo(across(0, ahead(4)), 6);
+  });
+});
+
+describe('floor-plan room names', () => {
+  it('keep the usual size in a big room', () => {
+    expect(fitZoneLabel('Boardroom', 900, 600, 100)).toEqual({ size: 100, lines: ['Boardroom'] });
+  });
+
+  it('shrink or wrap to stay inside a small room', () => {
+    const l = fitZoneLabel('Shelter-in-place room', 300, 260, 100);
+    expect(l.lines).toEqual(['Shelter-in-place', 'room']);
+    const longest = Math.max(...l.lines.map((s) => s.length));
+    expect(longest * 0.62 * l.size).toBeLessThanOrEqual(300 * 0.9 + 1e-6);
+    expect(l.lines.length * 1.1 * l.size).toBeLessThanOrEqual(260 * 0.8 + 1e-6);
+  });
+
+  it('stay on one line in a long, low room', () => {
+    const l = fitZoneLabel('Corridor', 1200, 80, 100);
+    expect(l.lines).toEqual(['Corridor']);
+    expect(l.size).toBeCloseTo((80 * 0.8) / 1.1, 6);
   });
 });
