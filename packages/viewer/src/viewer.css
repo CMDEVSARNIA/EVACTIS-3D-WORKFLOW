@@ -319,7 +319,13 @@
   opacity: 1;
 }
 
-/* Route banner: what to follow, the alternative route, the floor plan. */
+/*
+ * Route banner: what to follow, the alternative route, the floor plan. It must not hide
+ * the arrows and the exit it describes, so with a skin it sits in the top row between
+ * the top-left and top-right chrome when there is room (data-route-at="top"), otherwise
+ * just above the bottom chrome and the training panel, in a compact form. Without a skin
+ * it stays at the top.
+ */
 .evx-viewer__route {
   position: absolute;
   inset: calc(var(--evx-inset-top, 0px) + 12px) 12px auto;
@@ -376,6 +382,43 @@
 }
 .evx-viewer__route-close {
   background: transparent;
+}
+.evx-viewer[data-route-at='top'] .evx-viewer__route {
+  inset: 12px calc(var(--evx-top-right, 0px) + 12px) auto calc(var(--evx-top-left, 0px) + 12px);
+}
+.evx-viewer[data-route-at='bottom'] .evx-viewer__route {
+  inset: auto 12px calc(var(--evx-inset-bottom, 84px) + var(--evx-training-h, 0px) + 12px);
+  gap: 4px;
+  padding: 8px 12px;
+}
+.evx-viewer[data-route-at='bottom'] .evx-viewer__route-title {
+  font-size: 0.9rem;
+}
+.evx-viewer[data-route-at='bottom'] .evx-viewer__route-hint {
+  font-size: 0.85rem;
+}
+.evx-viewer[data-route-at='bottom'] .evx-viewer__route-button {
+  min-block-size: 32px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+/* Short frames (a phone on its side): one row; the hint is still read out. */
+@media (max-height: 480px) {
+  .evx-viewer[data-route-at='bottom'] .evx-viewer__route:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    max-inline-size: 56rem;
+  }
+  .evx-viewer[data-route-at='bottom'] .evx-viewer__route-hint {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Floor plan dialog. */
@@ -548,7 +591,7 @@
   inline-size: min(96vw, 64rem);
 }
 
-/* 360° video controls: bottom centre, above the toolbar area. */
+/* 360° video controls: bottom centre, above the toolbar area (and a bottom route banner). */
 .evx-viewer__video {
   position: absolute;
   inset: auto 12px calc(var(--evx-inset-bottom, 84px) + var(--evx-training-h, 0px) + 12px);
@@ -1226,4 +1269,16 @@
   border-color: var(--evx-green);
   background: rgb(10 10 10 / 0.88);
   color: var(--evx-green);
+}
+
+/* With the route banner at the bottom, video controls and captions stack above it. */
+.evx-viewer[data-route-at='bottom'] .evx-viewer__video {
+  inset-block-end: calc(
+    var(--evx-inset-bottom, 84px) + var(--evx-training-h, 0px) + var(--evx-route-h, 0px) + 12px
+  );
+}
+.evx-viewer[data-route-at='bottom'] .evx-viewer__caption {
+  inset-block-end: calc(
+    var(--evx-inset-bottom, 84px) + var(--evx-training-h, 0px) + var(--evx-route-h, 0px) + 76px
+  );
 }

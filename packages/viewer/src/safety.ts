@@ -175,6 +175,13 @@ export class RouteLayer {
     const hotspots = host.querySelector('.evx-viewer__hotspots');
     host.insertBefore(this.el, hotspots);
     host.append(this.banner);
+    // Published for the overlays that stack above the banner when it sits at the bottom
+    // (video controls, sound captions); 0 while it is hidden.
+    if (typeof ResizeObserver !== 'undefined')
+      new ResizeObserver(() => {
+        const h = this.banner.hidden ? 0 : Math.ceil(this.banner.offsetHeight);
+        host.style.setProperty('--evx-route-h', h ? `${h + 12}px` : '0px');
+      }).observe(this.banner);
   }
 
   /** Shows a route for a scene (or nothing). */

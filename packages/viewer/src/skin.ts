@@ -100,6 +100,13 @@ const ICON: Record<SkinCommand, IconName> = {
   checklist: 'checklist',
 };
 
+/**
+ * The route banner sits in the top row, between the top-left and top-right chrome, when
+ * that gap is at least this wide (CSS px); otherwise just above the bottom chrome. Either
+ * way it stays off the middle of the view, where the route's arrows and exit are.
+ */
+const ROUTE_TOP_GAP = 360;
+
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -459,6 +466,17 @@ export class SkinChrome {
     );
     s.setProperty('--evx-inset-left', `${edge(['left'], 'left')}px`);
     s.setProperty('--evx-inset-right', `${edge(['right'], 'right')}px`);
+    // The free stretch of the top row, for the route banner.
+    const topLeft = edge(['top-left'], 'left');
+    const topRight = edge(['top-right'], 'right');
+    const topUsed = [...this.slots.top.children].some(
+      (c) => !(c as HTMLElement).hidden && c.getBoundingClientRect().width > 0,
+    );
+    const width = box.width / k;
+    s.setProperty('--evx-top-left', `${topLeft}px`);
+    s.setProperty('--evx-top-right', `${topRight}px`);
+    this.host.element.dataset.routeAt =
+      !topUsed && width - topLeft - topRight - 24 >= ROUTE_TOP_GAP ? 'top' : 'bottom';
   }
 
   // ---------------------------------------------------------------- panels
@@ -680,6 +698,9 @@ export class SkinChrome {
     const style = this.host.element.style;
     for (const k of Object.keys(this.skin.tokens)) style.removeProperty(k);
     for (const k of ['top', 'bottom', 'left', 'right']) style.removeProperty(`--evx-inset-${k}`);
+    style.removeProperty('--evx-top-left');
+    style.removeProperty('--evx-top-right');
+    delete this.host.element.dataset.routeAt;
     delete this.host.element.dataset.breakpoint;
     delete this.host.element.dataset.kiosk;
     this.root.remove();

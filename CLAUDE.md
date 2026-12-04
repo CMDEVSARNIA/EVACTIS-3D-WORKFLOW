@@ -509,6 +509,14 @@ makes network calls at runtime.
     slider and "Point at the next scene" (from the plan; the author applies it). The
     showcase's door arrows are turned through their doorways (checked by test).
 
+93. **The route banner keeps off the middle of the view** (Evactis, 2026-12-04, from the
+    website demo): with a skin it sits in the top row between the top-left and top-right
+    chrome when that gap is at least 360 px, otherwise just above the bottom chrome (and
+    any training panel) in a compact form; on frames under 480 px tall it is one row and
+    the hint is kept for screen readers only. Video controls and captions stack above a
+    bottom banner. Without a skin it stays at the top. Checked at 1280×800, 1200×675,
+    390×844 and 844×390 (`e2e/viewer-safety.spec.ts`).
+
 ## Requirements added by Evactis
 
 - **Insta360 originals drop straight into Studio** (Evactis, 2026-10-15): `.insp` photos

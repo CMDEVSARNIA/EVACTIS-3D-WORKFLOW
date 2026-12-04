@@ -188,3 +188,76 @@ test.describe('safety layer', () => {
     await expect(banner.getByRole('button', { name: 'Itinéraire de rechange' })).toBeVisible();
   });
 });
+
+/** Route banner placement: never over the chrome, never over the arrows it describes. */
+const placements = [
+  { name: 'desktop', width: 1280, height: 800, at: 'top' },
+  { name: 'demo frame', width: 1200, height: 675, at: 'top' },
+  { name: 'phone', width: 390, height: 844, at: 'bottom' },
+  { name: 'phone on its side', width: 844, height: 390, at: 'bottom' },
+] as const;
+
+for (const s of placements) {
+  test.describe(`route banner at ${s.width}×${s.height}`, () => {
+    test.use({ viewport: { width: s.width, height: s.height } });
+
+    test(`${s.name}: sits ${s.at === 'top' ? 'in the top row' : 'above the toolbar'}, clear of the chrome`, async ({
+      page,
+    }) => {
+      await openDemo(page);
+      await page.evaluate(() => window.viewer.showRoute());
+      await idle(page);
+      const banner = page.getByRole('region', { name: 'Evacuation route' });
+      await expect(banner).toBeVisible();
+      await expect(page.locator('.evx-viewer')).toHaveAttribute('data-route-at', s.at);
+      const layout = await page.evaluate(() => {
+        const r = (e: Element) => e.getBoundingClientRect();
+        const b = r(document.querySelector('.evx-viewer__route')!);
+        const hit = (o: DOMRect) =>
+          o.left < b.right - 0.5 &&
+          b.left < o.right - 0.5 &&
+          o.top < b.bottom - 0.5 &&
+          b.top < o.bottom - 0.5;
+        const chrome = [...document.querySelectorAll('.evx-skin [class*="__slot"] > *')]
+          .filter((e) => !(e as HTMLElement).hidden && r(e).width > 0)
+          .filter((e) => hit(r(e)))
+          .map((e) => e.className);
+        const toolbar = r(document.querySelector('.evx-skin__toolbar')!);
+        const arrows = [...document.querySelectorAll('.evx-viewer__chevron')].map((c) => {
+          const o = r(c);
+          return { x: o.left + o.width / 2, y: o.top + o.height / 2 };
+        });
+        const covered = arrows.filter(
+          (p) => p.x > b.left && p.x < b.right && p.y > b.top && p.y < b.bottom,
+        ).length;
+        return {
+          banner: b.toJSON() as DOMRect,
+          chrome,
+          toolbarTop: toolbar.top,
+          arrows: arrows.length,
+          covered,
+        };
+      });
+      expect(layout.chrome, 'banner overlaps the chrome').toEqual([]);
+      expect(layout.arrows).toBeGreaterThan(0);
+      if (s.at === 'top') {
+        expect(layout.banner.top).toBeLessThanOrEqual(12.5);
+        expect(layout.covered, 'arrows under the banner').toBe(0);
+      } else {
+        expect(layout.banner.bottom).toBeLessThanOrEqual(layout.toolbarTop);
+        // Only the nearest arrows may sit behind it; the way ahead stays visible.
+        expect(layout.covered, 'arrows under the banner').toBeLessThanOrEqual(layout.arrows / 2);
+      }
+      // Its buttons can be pressed (nothing on top of them).
+      const close = banner.getByRole('button', { name: 'Close route' });
+      await close.click({ trial: true });
+      if (s.height < 480) {
+        // One row on a short frame; the hint is still there for screen readers.
+        expect(layout.banner.height).toBeLessThan(64);
+        await expect(banner.locator('.evx-viewer__route-hint')).toHaveText(/./);
+      }
+      await close.click();
+      await expect(banner).toBeHidden();
+    });
+  });
+}
