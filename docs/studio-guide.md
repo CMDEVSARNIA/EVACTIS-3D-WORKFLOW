@@ -44,7 +44,12 @@ Studio makes no network requests.
    **Also seen from** lists the nearby scenes it would appear in: **Show** draws it there
    in the preview, **Add** places it; Studio cannot see walls, so add it only where it
    is really in sight), draw
-   routes (primary and alternative) to the assembly point, define postings, and
+   routes (primary and alternative) to the assembly point, then, for each scene along a
+   route, its **Trail** on the floor: click where people walk in the preview (or turn
+   the view and **Add a point at the centre of the view**), or **Suggest from the plan
+   line** and **Undo last point** until no chevron reaches past a wall or door, then
+   **Apply trail** (with no trail, the Viewer draws a short straight one in the walking
+   direction). Define postings, and
    **confirm** each item by name. Only confirmed items appear on printed plans and
    routes; moving an item clears its confirmation. Choose which audiences see which
    layers. Print evacuation plans (letter/tabloid, bilingual, "You are here", verify-on-
@@ -123,7 +128,12 @@ ne sont jamais téléversés et Studio ne fait aucune requête réseau.
    plan (**Aussi visible depuis** liste alors les scènes proches où il apparaîtrait :
    **Afficher** le dessine dans l’aperçu, **Ajouter** le place; Studio ne voit pas les murs,
    ajoutez-le donc seulement là où il est vraiment visible), tracez les itinéraires (principal et de rechange) jusqu’au point de
-   rassemblement, définissez les affichages et **confirmez** chaque élément en votre nom.
+   rassemblement puis, pour chaque scène de l’itinéraire, son **Tracé** au sol : cliquez
+   où les gens marchent dans l’aperçu (ou tournez la vue et **Ajouter un point au centre
+   de la vue**), ou **Suggérer d’après la ligne du plan** et **Annuler le dernier point**
+   jusqu’à ce qu’aucun chevron ne dépasse un mur ou une porte, puis **Appliquer le tracé**
+   (sans tracé, le Viewer trace une courte ligne droite dans la direction à suivre).
+   Définissez les affichages et **confirmez** chaque élément en votre nom.
    Seuls les éléments confirmés apparaissent sur les plans imprimés et les itinéraires;
    déplacer un élément annule sa confirmation. Choisissez quels publics voient quelles
    couches. Imprimez les plans d’évacuation (lettre/tabloïd, bilingues, « Vous êtes ici »,

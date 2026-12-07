@@ -215,6 +215,58 @@ test('places, routes, locks and prints the demo facility safety layer in Studio'
   await page.screenshot({ path: info.outputPath('studio-safety-route.png') });
   expect(await contrastProblems(page, '[role="tabpanel"]'), 'routes').toEqual([]);
 
+  // ---------------------------------------------------------------- trail on the floor
+  // The author draws where the route goes on the floor of a scene: clicks in the preview
+  // (or the centre of the view, by keyboard), or a suggestion from the plan line that
+  // they check and apply. Drawing it clears the confirmation.
+  const scenesList = routeInspector.getByTestId('route-scenes');
+  await expect(scenesList).toContainText(/Main lobby · -?180° · straight trail/);
+  await routeInspector.getByRole('button', { name: 'Trail: Main lobby' }).click();
+  const tools = page.getByTestId('trail-tools');
+  await expect(page.getByTestId('trail-hint')).toContainText('Click on the floor in the preview');
+  // The preview turns to look down the walking direction (a 400 ms turn that a click on
+  // the preview would interrupt).
+  await page.waitForTimeout(700);
+  const stage = page.getByTestId('preview').locator('.evx-preview__stage');
+  const box = (await stage.boundingBox())!;
+  // Well below the horizon whatever the view: the lower part of the preview.
+  await page.mouse.click(box.x + box.width * 0.42, box.y + box.height * 0.92);
+  await expect(page.getByTestId('trail-hint')).toContainText('1 points');
+  await tools.getByRole('button', { name: 'Add a point at the centre of the view' }).click();
+  await expect(page.getByTestId('trail-hint')).toContainText('2 points');
+  const chevrons = page.locator('.evx-viewer__route-trail .evx-viewer__chevron:visible');
+  await expect.poll(() => chevrons.count()).toBeGreaterThan(1);
+  await tools.getByRole('button', { name: 'Undo last point' }).click();
+  await expect(page.getByTestId('trail-hint')).toContainText('1 points');
+  // The plan line's suggestion replaces the drawing until the author applies it.
+  await tools.getByRole('button', { name: 'Suggest from the plan line' }).click();
+  await expect(page.getByTestId('trail-note')).toContainText('Plans show no walls');
+  // Straight ahead from the reader's feet: the nearest chevron is low and in the middle.
+  await expect
+    .poll(async () => {
+      const near = await chevrons.first().boundingBox();
+      if (!near) return null;
+      return [
+        Math.abs(near.x + near.width / 2 - (box.x + box.width / 2)) < box.width * 0.15,
+        near.y + near.height / 2 > box.y + box.height * 0.6,
+      ];
+    })
+    .toEqual([true, true]);
+  await page.screenshot({ path: info.outputPath('studio-safety-trail.png') });
+  expect(await contrastProblems(page, '[role="tabpanel"]'), 'trail').toEqual([]);
+  await tools.getByRole('button', { name: 'Apply trail' }).click();
+  await expect(tools).toBeHidden();
+  doc = await settled(page);
+  const trailed = doc.routes.find((r) => r.id === drawn.id)!;
+  expect(trailed.confirmed).toBeUndefined();
+  const lobbyTrail = trailed.trails.find((t) => t.sceneId === 'lobby')!;
+  expect(lobbyTrail.points.length).toBeGreaterThan(0);
+  for (const p of lobbyTrail.points) expect(p.pitch).toBeLessThan(-1);
+  await expect(scenesList).toContainText(`trail of ${lobbyTrail.points.length} points`);
+  await expect.poll(() => chevrons.count()).toBeGreaterThan(3);
+  await routeInspector.getByRole('button', { name: 'Confirm on site details' }).click();
+  await expect(routeInspector.getByTestId('confirmed')).toBeVisible();
+
   // ---------------------------------------------------------------- audience lock
   await page.getByRole('radio', { name: 'Audiences' }).click();
   const pkg = page.getByTestId('package-inspector');

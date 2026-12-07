@@ -277,6 +277,108 @@ export function setRouteHeading(env: Environment, id: string, sceneId: string, h
   delete r.confirmed;
 }
 
+/** Eye height the Viewer draws trails from (packages/viewer/src/safety.ts). */
+const TRAIL_EYE = 1.6;
+
+/** GLB and splat scenes draw their route as a 3D path, not a floor trail. */
+export function sceneIs3d(env: Environment, sceneId: string): boolean {
+  const t = scene(env, sceneId).media.type;
+  return t === 'glb' || t === 'splat';
+}
+
+/**
+ * The route's floor trail in a panorama scene: points on the floor in walking order,
+ * placed by the author. An empty list removes it (the Viewer then draws a straight trail
+ * towards the scene's walking direction). Like a redrawn line, it clears the confirmation.
+ */
+export function setRouteTrail(env: Environment, id: string, sceneId: string, points: Spherical[]) {
+  const r = route(env, id);
+  if (!r.sceneSequence.includes(sceneId)) throw new EditError('add the scene to the route first');
+  if (sceneIs3d(env, sceneId)) throw new EditError('a 3D scene shows its route as a 3D path');
+  const pts = points.map((p) => ({ yaw: r2(wrapDeg(p.yaw)), pitch: r2(Math.max(-89, p.pitch)) }));
+  if (pts.some((p) => p.pitch >= -1)) throw new EditError('trail points lie on the floor');
+  r.trails = r.trails.filter((t) => t.sceneId !== sceneId);
+  if (pts.length) r.trails.push({ sceneId, points: pts });
+  r.trails.sort((a, b) => r.sceneSequence.indexOf(a.sceneId) - r.sceneSequence.indexOf(b.sceneId));
+  delete r.confirmed;
+}
+
+/**
+ * A trail for a scene from the route line on its plan: from the nearest point of the line
+ * on, along that line, at most `maxM` metres, with a point every `stepM`. Plans show no
+ * walls, so this is only a suggestion: the author checks every chevron in the preview,
+ * shortens it where a wall or door stops it, and applies it. Null when the scene is not
+ * placed on a plan the route crosses, or the line ends at the scene.
+ */
+export function suggestTrail(
+  env: Environment,
+  r: Pick<Route, 'segments'>,
+  sceneId: string,
+  maxM = 15,
+  stepM = 2,
+): Spherical[] | null {
+  const s = env.scenes.find((x) => x.id === sceneId);
+  if (!s?.planPosition || !s.floorId) return null;
+  const plan = allFloors(env).find((f) => f.id === s.floorId)?.plan;
+  if (!plan) return null;
+  const at = s.planPosition;
+  const scale = ppm(env, s.floorId);
+  let best: { d: number; ahead: number; line: PlanPoint[]; i: number; foot: PlanPoint } | null =
+    null;
+  for (const seg of r.segments.filter((x) => x.floorId === s.floorId))
+    for (let i = 1; i < seg.points.length; i++) {
+      const a = seg.points[i - 1]!;
+      const b = seg.points[i]!;
+      const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+      const t = len2
+        ? Math.max(0, Math.min(1, ((at.x - a.x) * (b.x - a.x) + (at.y - a.y) * (b.y - a.y)) / len2))
+        : 0;
+      const foot = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+      const d = Math.hypot(foot.x - at.x, foot.y - at.y);
+      // At a corner the scene touches two lines: take the one leaving it (as suggestHeading).
+      const ahead = Math.hypot(b.x - at.x, b.y - at.y);
+      if (!best || d < best.d - 1 || (Math.abs(d - best.d) <= 1 && ahead > best.ahead))
+        best = { d, ahead, line: seg.points, i, foot };
+    }
+  if (!best) return null;
+  const path = [best.foot, ...best.line.slice(best.i)];
+  const out: Spherical[] = [];
+  let walked = Math.hypot(best.foot.x - at.x, best.foot.y - at.y) / scale;
+  let prev = best.foot;
+  const push = (p: PlanPoint) => {
+    const d = Math.hypot(p.x - at.x, p.y - at.y) / scale;
+    if (d < 0.3) return; // under the reader's feet: the trail starts there anyway
+    const pitch = -(Math.atan2(TRAIL_EYE, d) * 180) / Math.PI;
+    if (pitch >= -1) return;
+    const yaw = s.northOffsetDeg + planBearing(at, p) - plan.northDeg;
+    out.push({ yaw: r2(wrapDeg(yaw)), pitch: r2(pitch) });
+  };
+  if (walked > maxM) return null;
+  push(best.foot);
+  // A point every `stepM` along the line (and at its corners), so "Undo last point"
+  // shortens the suggestion step by step back to where a wall or door stops it.
+  for (const p of path.slice(1)) {
+    const len = Math.hypot(p.x - prev.x, p.y - prev.y) / scale;
+    const along = (m: number) => ({
+      x: prev.x + (m / len) * (p.x - prev.x),
+      y: prev.y + (m / len) * (p.y - prev.y),
+    });
+    let m = 0;
+    while (len && m + stepM < len && walked + m + stepM <= maxM) {
+      m += stepM;
+      push(along(m));
+    }
+    if (walked + len > maxM) {
+      if (maxM - walked > m + 0.05) push(along(maxM - walked));
+      break;
+    }
+    walked += len;
+    if (len - m > 0.05) push(p);
+    prev = p;
+  }
+  return out.length ? out : null;
+}
+
 export function removeRoute(env: Environment, id: string) {
   route(env, id);
   env.routes = env.routes.filter((r) => r.id !== id);

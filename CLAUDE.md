@@ -531,9 +531,11 @@ makes network calls at runtime.
     directions in walking order (additive to schema v1); chevrons every 0.75 m, laid
     flat in perspective, green with a white edge. Without a trail, a straight one runs
     from the feet towards the start heading (≤ 8 m). A link arrow the trail covers is not
-    drawn over it but still works (click, keyboard; focus shows it). Trails are authored
-    data until Studio's drawing tool (clicks on the preview floor, suggested from the
-    plan line, confirmed by the author) is built. The showcase's trails follow its route
+    drawn over it but still works (click, keyboard; focus shows it). Studio draws them
+    per scene (Safety tab, **Trail**): clicks on the preview floor or the centre of the
+    view, or a suggestion from the plan line (a point every 2 m, up to 15 m) that the
+    author shortens to the first wall or door and applies; applying clears the route's
+    confirmation (ADR 0026, amended). The showcase's trails follow its route
     lines and stop where a chevron would land on a wall (checked by test).
 
 ## Requirements added by Evactis

@@ -26,8 +26,15 @@ the floor the whole way (Evactis request, 2026-12-05, after a mock-up on the sho
 
 **Consequences.** A panorama has no depth, so the trail is right only where the floor is
 flat and the capture height is close to 1.6 m; it must end where the floor leaves sight
-(a doorway), or it is painted onto the wall. Studio has no trail tool yet: trails are
-authored data, like `paths3d` (assumption 60); a drawing tool in the Safety tab
-(clicks on the floor in the preview, suggested from the plan line, confirmed by the
-author) is next. The route-banner rule "covers no arrow" is now checked against each
+(a doorway), or it is painted onto the wall. The route-banner rule "covers no arrow" is now checked against each
 chevron's shape; the nearest chevrons may pass under the bottom toolbar on small screens.
+
+**Studio (amended 2026-12-07).** Each scene along a route has a **Trail** button in the
+Safety tab: the preview turns to look down the walking direction, and the author clicks
+points on the floor (a click at or above the horizon is refused with a note), or adds
+the centre of the view by keyboard. **Suggest from the plan line** offers points every
+2 m along the route line, up to 15 m from the scene; plans show no walls, so the note
+asks the author to undo points until no chevron passes a wall or door. The preview draws
+the trail as it is drawn; **Apply trail** saves it as one undoable step and, like a
+redrawn line, clears the route's confirmation. An empty trail removes it (the straight
+fallback). 3D scenes keep `paths3d`, still authored data (assumption 60).

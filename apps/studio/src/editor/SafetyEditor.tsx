@@ -15,6 +15,7 @@ import {
   type Environment,
   type LocalizedText,
   type PlanPoint,
+  type Spherical,
 } from '@evactis-3dworkflow/schema';
 import type { Viewer } from '@evactis-3dworkflow/viewer';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -228,6 +229,13 @@ export function SafetyEditor({
     floorId: string;
     points: PlanPoint[];
   } | null>(null);
+  /** A route's floor trail being drawn in the preview (applied as one undoable step). */
+  const [trail, setTrail] = useState<{
+    routeId: string;
+    sceneId: string;
+    points: Spherical[];
+    note: 'suggested' | 'notFloor' | null;
+  } | null>(null);
   const [newRoute, setNewRoute] = useState<{
     name: LocalizedText;
     priority: 'primary' | 'secondary';
@@ -296,6 +304,44 @@ export function SafetyEditor({
     if (selected && !item && !route && !posting) setSelected(null);
   }, [selected, item, route, posting]);
   useEffect(() => setConfirmRemove(false), [selected]);
+  // A trail draft belongs to one route and one scene in the Routes section.
+  useEffect(() => {
+    if (trail && (mode !== 'routes' || route?.id !== trail.routeId || sceneId !== trail.sceneId))
+      setTrail(null);
+  }, [trail, mode, route?.id, sceneId]);
+  /** The preview shows the trail as drawn so far. */
+  const shownEnv = useMemo(() => {
+    if (!trail) return previewEnv;
+    return {
+      ...previewEnv,
+      routes: previewEnv.routes.map((r) =>
+        r.id !== trail.routeId
+          ? r
+          : {
+              ...r,
+              trails: [
+                ...r.trails.filter((x) => x.sceneId !== trail.sceneId),
+                ...(trail.points.length ? [{ sceneId: trail.sceneId, points: trail.points }] : []),
+              ],
+            },
+      ),
+    };
+  }, [previewEnv, trail]);
+  const trailSuggestion = useMemo(
+    () => (trail && route ? so.suggestTrail(env, route, trail.sceneId) : null),
+    [env, route, trail?.sceneId],
+  );
+  function addTrailPoint(at: { yaw: number; pitch: number }) {
+    if (!trail) return;
+    // The trail lies on the floor: a point at or above the horizon has no floor position.
+    if (at.pitch >= -1) setTrail({ ...trail, note: 'notFloor' });
+    else
+      setTrail({
+        ...trail,
+        points: [...trail.points, { yaw: at.yaw, pitch: at.pitch }],
+        note: null,
+      });
+  }
 
   function edit<T>(label: string, fn: (d: Environment) => T, key?: string): T | undefined {
     try {
@@ -716,10 +762,82 @@ export function SafetyEditor({
           {s.trialNote}
         </p>
       )}
+      {trail && route && scene && (
+        <div
+          className="evx-toolbar"
+          role="group"
+          aria-label={s.trailTitle(name(scene.name))}
+          data-testid="trail-tools"
+        >
+          <p className="evx-hint w-full" data-testid="trail-hint">
+            <strong>{s.trailTitle(name(scene.name))}</strong> {s.trailHint(trail.points.length)}{' '}
+            {trail.points.length === 0 && s.trailNone}
+          </p>
+          {trail.note && (
+            <p className="evx-hint w-full" role="status" data-testid="trail-note">
+              {trail.note === 'suggested' ? s.trailSuggested : s.trailNotFloor}
+            </p>
+          )}
+          <button
+            type="button"
+            className="evx-cta evx-cta--ghost evx-cta--small"
+            onClick={() => {
+              const at = viewer.current?.centrePlacement();
+              if (at) addTrailPoint(at);
+            }}
+          >
+            {s.trailAddCentre}
+          </button>
+          {trailSuggestion && (
+            <button
+              type="button"
+              className="evx-cta evx-cta--ghost evx-cta--small"
+              onClick={() => setTrail({ ...trail, points: trailSuggestion, note: 'suggested' })}
+            >
+              {s.trailSuggest}
+            </button>
+          )}
+          <button
+            type="button"
+            className="evx-cta evx-cta--ghost evx-cta--small"
+            disabled={!trail.points.length}
+            onClick={() => setTrail({ ...trail, points: trail.points.slice(0, -1), note: null })}
+          >
+            {s.undoPoint}
+          </button>
+          <button
+            type="button"
+            className="evx-cta evx-cta--ghost evx-cta--small"
+            disabled={!trail.points.length}
+            onClick={() => setTrail({ ...trail, points: [], note: null })}
+          >
+            {s.trailClear}
+          </button>
+          <button
+            type="button"
+            className="evx-cta evx-cta--small"
+            onClick={() => {
+              edit(s.labels.editTrail, (d) =>
+                so.setRouteTrail(d, trail.routeId, trail.sceneId, trail.points),
+              );
+              setTrail(null);
+            }}
+          >
+            {s.trailApply}
+          </button>
+          <button
+            type="button"
+            className="evx-cta evx-cta--ghost evx-cta--small"
+            onClick={() => setTrail(null)}
+          >
+            {s.cancel}
+          </button>
+        </div>
+      )}
       <div className="evx-safety-views">
         {scene && sceneId && mode !== 'package' && (
           <Preview
-            env={previewEnv}
+            env={shownEnv}
             sceneId={sceneId}
             editing
             selectedHotspot={item ? `${EQ}${item.id}` : null}
@@ -729,13 +847,15 @@ export function SafetyEditor({
             failedText={t.editor.previewFailed}
             routeId={route?.id ?? null}
             onPanoramaClick={(at) => {
-              if (mode === 'equipment' && tool === 'scene' && item)
+              if (trail && trail.sceneId === sceneId) addTrailPoint(at);
+              else if (mode === 'equipment' && tool === 'scene' && item)
                 edit(s.labels.placeEquipment, (d) =>
                   so.placeEquipmentInScene(d, item.id, sceneId, at),
                 );
             }}
             onHotspotClick={(id) => {
-              if (id.startsWith(EQ)) selectEquipment(id.slice(EQ.length), 'scene');
+              // While drawing a trail, a click on a sign must not drop the drawing.
+              if (!trail && id.startsWith(EQ)) selectEquipment(id.slice(EQ.length), 'scene');
             }}
             onHotspotMove={(id, at) => {
               if (id.startsWith(EQ))
@@ -1191,13 +1311,31 @@ export function SafetyEditor({
           <ol className="grid gap-1 text-sm" data-testid="route-scenes">
             {route.sceneSequence.map((id) => {
               const h = route.starts.find((x) => x.sceneId === id)?.heading;
+              const is3d = so.sceneIs3d(env, id);
+              const drawn = route.trails.find((x) => x.sceneId === id)?.points ?? [];
               return (
                 <li key={id} className="flex flex-wrap items-center justify-between gap-2">
                   <span>
                     {name(env.scenes.find((x) => x.id === id)?.name)} ·{' '}
                     {h ? s.heading(h.yaw) : s.noHeading}
+                    {!is3d && <> · {s.trailState(drawn.length)}</>}
                   </span>
                   <span className="flex gap-1">
+                    <button
+                      type="button"
+                      className="evx-cta evx-cta--ghost evx-cta--small"
+                      disabled={is3d || !!trail}
+                      title={is3d ? s.trail3d : undefined}
+                      aria-label={`${s.trail}: ${name(env.scenes.find((x) => x.id === id)?.name)}`}
+                      onClick={() => {
+                        setTrail({ routeId: route.id, sceneId: id, points: drawn, note: null });
+                        // Look down the way people walk, where the trail goes.
+                        const dir = drawn[0] ?? h ?? so.suggestHeading(env, route, id);
+                        showAt({ sceneId: id, yaw: dir?.yaw ?? 0, pitch: -35 });
+                      }}
+                    >
+                      {s.trail}
+                    </button>
                     <button
                       type="button"
                       className="evx-cta evx-cta--ghost evx-cta--small"

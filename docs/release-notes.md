@@ -22,8 +22,9 @@ anywhere.
   3D models (GLB) and Gaussian splats; everything is checked and prepared on the computer.
 - Build the tour: scenes, links and information points, floors with scaled plans, link
   suggestions you accept one by one; undo/redo, automatic saving and local versions.
-- Safety layer: equipment, primary and alternative evacuation routes, assembly points
-  and postings, each confirmed by a named person; only confirmed items are shown and
+- Safety layer: equipment, primary and alternative evacuation routes (with the trail on
+  the floor drawn in each scene's preview), assembly points and postings, each confirmed
+  by a named person; only confirmed items are shown and
   printed. Bilingual evacuation plans (letter, tabloid) with "You are here", and the
   equipment register (CSV, Excel, PDF).
 - Live layers (smoke conditions), animated regions, spatial sound, albums and documents.
@@ -93,8 +94,9 @@ n’est jamais transmis.
 - Construction de la visite : scènes, liens et points d’information, étages avec plans à
   l’échelle, liens suggérés que vous acceptez un à un; annuler/rétablir, enregistrement
   automatique et versions locales.
-- Couche sécurité : équipement, itinéraires d’évacuation principal et de rechange,
-  points de rassemblement et affichages, chacun confirmé par une personne nommée; seuls
+- Couche sécurité : équipement, itinéraires d’évacuation principal et de rechange (avec
+  leur tracé au sol dessiné dans l’aperçu de chaque scène), points de rassemblement et
+  affichages, chacun confirmé par une personne nommée; seuls
   les éléments confirmés sont affichés et imprimés. Plans d’évacuation bilingues (lettre,
   tabloïd) avec « Vous êtes ici », et registre d’équipement (CSV, Excel, PDF).
 - Couches en direct (conditions de fumée), zones animées, son spatial, albums et

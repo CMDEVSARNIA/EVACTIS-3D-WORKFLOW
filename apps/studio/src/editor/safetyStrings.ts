@@ -118,6 +118,23 @@ export const SAFETY = {
     heading: (yaw: number) => `${yaw.toFixed(0)}°`,
     noHeading: 'not set',
     preview: 'Show in preview',
+    trail: 'Trail',
+    trailState: (n: number) => (n ? `trail of ${n} points` : 'straight trail'),
+    trailTitle: (scene: string) => `Trail on the floor: ${scene}`,
+    trailHint: (n: number) =>
+      n === 0
+        ? 'Click on the floor in the preview where people walk, nearest first. The trail starts at the reader’s feet.'
+        : `${n} points. Keep clicking along the floor to the door or the next scene, then apply.`,
+    trailNone:
+      'With no points, the Viewer draws a straight trail in the walking direction (up to 8 m).',
+    trailAddCentre: 'Add a point at the centre of the view',
+    trailSuggest: 'Suggest from the plan line',
+    trailSuggested:
+      'Suggested from the plan line. Plans show no walls: check that every chevron stays on the floor before you apply it.',
+    trailClear: 'Clear points',
+    trailApply: 'Apply trail',
+    trailNotFloor: 'That point is above the floor. Click on the floor, below the horizon.',
+    trail3d: 'A 3D scene shows its route as a 3D path.',
     removeRoute: 'Remove route',
     // Postings
     postings: 'Plan postings',
@@ -178,6 +195,7 @@ export const SAFETY = {
       unconfirm: 'Withdraw confirmation',
       addRoute: 'Add route',
       editRoute: 'Edit route',
+      editTrail: 'Edit route trail',
       removeRoute: 'Remove route',
       addPosting: 'Add posting',
       editPosting: 'Edit posting',
@@ -304,6 +322,23 @@ export const SAFETY = {
     heading: (yaw: number) => `${yaw.toFixed(0)}°`,
     noHeading: 'non définie',
     preview: 'Afficher dans l’aperçu',
+    trail: 'Tracé',
+    trailState: (n: number) => (n ? `tracé de ${n} points` : 'tracé droit'),
+    trailTitle: (scene: string) => `Tracé au sol : ${scene}`,
+    trailHint: (n: number) =>
+      n === 0
+        ? 'Cliquez sur le sol dans l’aperçu là où les gens marchent, du plus proche au plus loin. Le tracé part des pieds du lecteur.'
+        : `${n} points. Continuez à cliquer le long du sol jusqu’à la porte ou la scène suivante, puis appliquez.`,
+    trailNone:
+      'Sans point, le Viewer trace une ligne droite dans la direction à suivre (jusqu’à 8 m).',
+    trailAddCentre: 'Ajouter un point au centre de la vue',
+    trailSuggest: 'Suggérer d’après la ligne du plan',
+    trailSuggested:
+      'Suggéré d’après la ligne du plan. Les plans ne montrent pas les murs : vérifiez que chaque chevron reste au sol avant d’appliquer.',
+    trailClear: 'Effacer les points',
+    trailApply: 'Appliquer le tracé',
+    trailNotFloor: 'Ce point est au-dessus du sol. Cliquez sur le sol, sous l’horizon.',
+    trail3d: 'Une scène 3D montre son itinéraire comme un chemin 3D.',
     removeRoute: 'Supprimer l’itinéraire',
     postings: 'Affichage des plans',
     postingsHint:
@@ -361,6 +396,7 @@ export const SAFETY = {
       unconfirm: 'Retirer la confirmation',
       addRoute: 'Ajouter un itinéraire',
       editRoute: 'Modifier l’itinéraire',
+      editTrail: 'Modifier le tracé au sol',
       removeRoute: 'Supprimer l’itinéraire',
       addPosting: 'Ajouter un affichage',
       editPosting: 'Modifier l’affichage',
