@@ -49,7 +49,8 @@ anywhere.
 
 **3DWORKFLOW Viewer**
 - The facility in 360°, 3D and VR (where the device supports it), with the floor plan,
-  "You are here", safety signs and the evacuation route from where you stand.
+  "You are here", safety signs and the evacuation route from where you stand, drawn as
+  a trail of chevrons on the floor that starts at your feet.
 - Different layers for staff, contractors, leadership and first responders.
 - English and French, keyboard and screen-reader friendly, reduced-motion aware.
 
@@ -124,7 +125,8 @@ n’est jamais transmis.
 **3DWORKFLOW Viewer**
 - L’établissement en 360°, en 3D et en réalité virtuelle (si l’appareil le permet), avec
   le plan d’étage, « Vous êtes ici », les panneaux de sécurité et l’itinéraire
-  d’évacuation à partir de l’endroit où vous êtes.
+  d’évacuation à partir de l’endroit où vous êtes, tracé au sol par une piste de
+  chevrons qui part de vos pieds.
 - Des couches différentes pour le personnel, les entrepreneurs, la direction et les
   premiers intervenants.
 - Anglais et français, compatible clavier et lecteur d’écran, respecte la réduction des

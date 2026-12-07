@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { parsePly, parseSplat } from '../src/panorama/splat.ts';
-import { samplePath } from '../src/safety.ts';
+import { chevronCorners, floorPoint, trailChevrons } from '../src/safety.ts';
 
 /** One `.splat` record: position, scale, RGBA, rotation (w x y z as bytes). */
 function splatRecord(pos: number[], scale: number[], rgba: number[], rot: number[]) {
@@ -84,30 +84,40 @@ describe('splat files', () => {
   });
 });
 
-describe('3D route paths', () => {
-  it('samples points along a polyline at a fixed spacing, across corners', () => {
-    const pts = samplePath(
-      [
-        { x: 0, y: 0, z: 0 },
-        { x: 1, y: 0, z: 0 },
-        { x: 1, y: 0, z: -2 },
-      ],
-      0.9,
-      10,
-    );
-    expect(pts).toHaveLength(4);
-    expect(pts[1]).toMatchObject({ x: 0.9, z: 0 });
-    expect(pts[2]!.x).toBeCloseTo(1, 6);
-    expect(pts[2]!.z).toBeCloseTo(-0.8, 6);
-    expect(
-      samplePath(
-        [
-          { x: 0, y: 0, z: 0 },
-          { x: 100, y: 0, z: 0 },
-        ],
-        1,
-        5,
-      ),
-    ).toHaveLength(5);
+describe('route trails on the floor', () => {
+  const line = (...p: [number, number][]) => p.map(([e, n]) => ({ e, n, h: -1.6 }));
+  const flat = (p: { e: number; n: number }) => Math.hypot(p.e, p.n);
+
+  it('lays chevrons at a fixed spacing from the start, across corners', () => {
+    const c = trailChevrons(line([0, 0], [0, 1], [-2, 1]), flat, 0.45, 0.75);
+    expect(c.map((x) => x.at.e.toFixed(2) + ',' + x.at.n.toFixed(2))).toEqual([
+      '0.00,0.45',
+      '-0.20,1.00',
+      '-0.95,1.00',
+      '-1.70,1.00',
+    ]);
+    // Each points along its own part of the line.
+    expect([c[0]!.fe, c[0]!.fn]).toEqual([0, 1]);
+    expect([c[1]!.fe, c[1]!.fn]).toEqual([-1, 0]);
+    expect(trailChevrons(line([0, 0], [0, 100]), flat, 0.45, 0.75, 5)).toHaveLength(5);
+  });
+
+  it('keeps a real size on the floor, a little larger far away', () => {
+    const c = trailChevrons(line([0, 0], [0, 20]), flat);
+    expect(c[0]!.size).toBeCloseTo(0.518, 3);
+    expect(c.at(-1)!.size).toBe(0.9);
+    // Corners: 0.5 m to each side of the centre for a 1 m chevron pointing north.
+    const k = chevronCorners({ at: { e: 0, n: 3, h: -1.6 }, fe: 0, fn: 1, size: 1 });
+    expect(k[1]!.e).toBe(0);
+    expect(k[1]!.n).toBeCloseTo(3.28, 9);
+    expect(k[0]!.e).toBe(-0.5);
+    expect(k[2]!.e).toBe(0.5);
+  });
+
+  it('finds the floor under a direction from eye height (1.6 m)', () => {
+    const p = floorPoint({ yaw: 90, pitch: -45 });
+    expect(p.e).toBeCloseTo(1.6, 6);
+    expect(p.n).toBeCloseTo(0, 6);
+    expect(floorPoint({ yaw: 0, pitch: -5 }, 8).n).toBeCloseTo(8, 6);
   });
 });

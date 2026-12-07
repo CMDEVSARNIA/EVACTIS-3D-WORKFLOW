@@ -17,15 +17,43 @@ const equipmentIds = (page: Page) =>
   );
 
 const chevrons = (page: Page) => page.locator('.evx-viewer__chevron');
+/** How many chevrons the route trail has in this scene. */
+const trailLength = (page: Page) => chevrons(page).count();
 
-/** Screen centre of the chevron trail relative to the viewer's centre (px). */
+/**
+ * Shows the route and waits until the view has turned to face it (showRoute turns the
+ * view; `whenIdle` does not wait for that turn).
+ */
+async function showRouteFacing(page: Page) {
+  const heading = await page.evaluate(() => {
+    const r = window.viewer.showRoute();
+    return r?.starts.find((s) => s.sceneId === window.viewer.sceneId)?.heading ?? null;
+  });
+  if (heading)
+    await expect
+      .poll(() =>
+        page.evaluate((h) => {
+          const v = window.viewer.getView();
+          const dy = Math.abs(((((v.yaw - h.yaw) % 360) + 540) % 360) - 180);
+          return dy + Math.abs(v.pitch - h.pitch);
+        }, heading),
+      )
+      .toBeLessThan(0.5);
+  await idle(page);
+}
+
+/**
+ * Screen centre of the chevron trail on screen relative to the viewer's centre (px):
+ * chevrons behind the reader or outside the frame do not count.
+ */
 const trailOffset = (page: Page) =>
   page.evaluate(() => {
     const host = document.querySelector('.evx-viewer')!.getBoundingClientRect();
-    const xs = [...document.querySelectorAll('.evx-viewer__chevron')].map((c) => {
-      const r = c.getBoundingClientRect();
-      return r.left + r.width / 2;
-    });
+    const xs = [...document.querySelectorAll<SVGElement>('.evx-viewer__chevron')]
+      .filter((c) => c.style.visibility !== 'hidden')
+      .map((c) => c.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.bottom > host.top && r.top < host.bottom)
+      .map((r) => r.left + r.width / 2);
     return xs.reduce((a, b) => a + b, 0) / xs.length - (host.left + host.width / 2);
   });
 
@@ -80,7 +108,8 @@ test.describe('safety layer', () => {
     const banner = page.getByRole('region', { name: 'Evacuation route' });
     await expect(banner).toContainText('Main exit (south)');
     await expect(banner).toContainText('Follow the green arrows to Assembly point A');
-    await expect(chevrons(page)).toHaveCount(6);
+    // A trail on the floor from the reader's feet, one chevron every 0.75 m.
+    expect(await trailLength(page)).toBeGreaterThan(4);
     await expect(page.locator('.evx-viewer__route-arrows')).toHaveAttribute(
       'data-priority',
       'primary',
@@ -114,18 +143,29 @@ test.describe('safety layer', () => {
     await idle(page);
     expect(await trailOffset(page)).toBeGreaterThan(200);
 
-    // The arrows point away from the reader (towards the horizon) and pulse in turn.
-    await page.evaluate(() => window.viewer.setView({ yaw: 180, pitch: -20, fov: 90 }));
+    // The trail lies on the floor from the reader's feet towards the horizon: looking
+    // down, it starts at the bottom of the view; each chevron is farther, so higher up
+    // and smaller (perspective); they pulse in turn.
+    await page.evaluate(() => window.viewer.setView({ yaw: 180, pitch: -60, fov: 90 }));
     await idle(page);
-    const ys = await chevrons(page).evaluateAll((els) =>
-      els.map((e) => e.getBoundingClientRect().top),
+    const boxes = await chevrons(page).evaluateAll((els) =>
+      els
+        .filter((e) => (e as SVGElement).style.visibility !== 'hidden')
+        .map((e) => e.getBoundingClientRect().toJSON() as DOMRect),
     );
-    for (let i = 1; i < ys.length; i++) expect(ys[i]!).toBeLessThan(ys[i - 1]!);
+    const view = page.viewportSize()!;
+    expect(boxes.length).toBeGreaterThan(3);
+    // The first one is under the reader: at the bottom edge of a view looking down.
+    expect(boxes[0]!.bottom).toBeGreaterThan(view.height * 0.6);
+    for (let i = 1; i < boxes.length; i++) {
+      expect(boxes[i]!.top).toBeLessThan(boxes[i - 1]!.top);
+      expect(boxes[i]!.width).toBeLessThan(boxes[i - 1]!.width);
+    }
     const anim = await chevrons(page).evaluateAll((els) =>
       els.map((e) => [getComputedStyle(e).animationName, getComputedStyle(e).animationDelay]),
     );
     expect(anim[0]).toEqual(['evx-chevron', '0s']);
-    expect(anim[3]).toEqual(['evx-chevron', '0.48s']);
+    expect(anim[3]).toEqual(['evx-chevron', '0.36s']);
 
     // Down the stairs: the route stays on, now heading west to the lobby door (yaw -90).
     await page.evaluate(() =>
@@ -134,7 +174,7 @@ test.describe('safety layer', () => {
     await expect.poll(() => sceneId(page)).toBe('stairwell');
     await page.evaluate(() => window.viewer.setView({ yaw: -90, pitch: -20, fov: 90 }));
     await idle(page);
-    await expect(chevrons(page)).toHaveCount(6);
+    expect(await trailLength(page)).toBeGreaterThan(4);
     expect(Math.abs(await trailOffset(page))).toBeLessThan(8);
 
     // At the assembly point, the banner says so.
@@ -207,8 +247,7 @@ for (const s of placements) {
       page,
     }) => {
       await openDemo(page);
-      await page.evaluate(() => window.viewer.showRoute());
-      await idle(page);
+      await showRouteFacing(page);
       const banner = page.getByRole('region', { name: 'Evacuation route' });
       await expect(banner).toBeVisible();
       await expect(page.locator('.evx-viewer')).toHaveAttribute('data-route-at', s.at);
@@ -225,9 +264,20 @@ for (const s of placements) {
           .filter((e) => hit(r(e)))
           .map((e) => e.className);
         const toolbar = r(document.querySelector('.evx-skin__toolbar')!);
-        const arrows = [...document.querySelectorAll('.evx-viewer__chevron')].map((c) => r(c));
-        // Any part of an arrow under the banner counts, not only its centre.
-        const covered = arrows.filter(hit).length;
+        const shapes = [
+          ...document.querySelectorAll<SVGPolygonElement>('.evx-viewer__chevron'),
+        ].filter((c) => c.style.visibility !== 'hidden' && r(c).width > 0);
+        const arrows = shapes.map((c) => r(c));
+        // Any part of an arrow under the banner counts, not only its centre: the banner is
+        // probed every 3 px against each chevron's own shape (not its bounding box).
+        const svg = document.querySelector('.evx-viewer__route-trail')!.getBoundingClientRect();
+        const covered = shapes.filter((c) => {
+          if (!hit(r(c))) return false;
+          for (let x = b.left; x <= b.right; x += 3)
+            for (let y = b.top; y <= b.bottom; y += 3)
+              if (c.isPointInFill(new DOMPoint(x - svg.left, y - svg.top))) return true;
+          return false;
+        }).length;
         return {
           banner: b.toJSON() as DOMRect,
           chrome,

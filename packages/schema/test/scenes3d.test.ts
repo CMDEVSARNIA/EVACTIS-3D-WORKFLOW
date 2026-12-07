@@ -132,4 +132,81 @@ describe('3D scenes', () => {
     expect(msgs.filter((m) => m.startsWith('World positions need a 3D'))).toHaveLength(2);
     expect(msgs).toContain('Scene "pano" is not a 3D (GLB or splat) scene');
   });
+
+  const trailRoute = (trails: unknown) => ({
+    equipment: [
+      {
+        id: 'ap',
+        typeId: 'assembly-point' as const,
+        floorId: 'f1',
+        placements: [
+          { sceneId: 'pano', position: { kind: 'spherical' as const, yaw: 0, pitch: -5 } },
+        ],
+      },
+    ],
+    routes: [
+      {
+        id: 'r',
+        name: T('R'),
+        priority: 'primary' as const,
+        segments: [
+          {
+            floorId: 'f1',
+            points: [
+              { x: 0, y: 0 },
+              { x: 1, y: 1 },
+            ],
+          },
+        ],
+        assemblyPointId: 'ap',
+        trails,
+      },
+    ],
+  });
+
+  it('accepts a floor trail in a panorama, starting at the reader (route trails)', () => {
+    const r = EnvironmentSchema.safeParse(
+      env(
+        trailRoute([
+          {
+            sceneId: 'pano',
+            points: [
+              { yaw: 10, pitch: -30 },
+              { yaw: -20, pitch: -12 },
+            ],
+          },
+        ]) as Partial<EnvironmentInput>,
+      ),
+    );
+    expect(r.success, r.success ? '' : JSON.stringify(r.error.issues)).toBe(true);
+    expect(r.data?.routes[0]?.trails[0]?.points).toHaveLength(2);
+    // Older documents without trails still parse (the default is none).
+    const old = EnvironmentSchema.parse(env(trailRoute(undefined) as Partial<EnvironmentInput>));
+    expect(old.routes[0]?.trails).toEqual([]);
+  });
+
+  it('refuses trail points above the floor and trails in 3D scenes', () => {
+    const above = EnvironmentSchema.safeParse(
+      env(
+        trailRoute([
+          { sceneId: 'pano', points: [{ yaw: 0, pitch: 5 }] },
+        ]) as Partial<EnvironmentInput>,
+      ),
+    );
+    expect(above.success).toBe(false);
+    expect(above.error!.issues.map((i) => i.message)).toContain(
+      'A trail point lies on the floor (below the horizon)',
+    );
+    const in3d = EnvironmentSchema.safeParse(
+      env(
+        trailRoute([
+          { sceneId: 'model', points: [{ yaw: 0, pitch: -20 }] },
+        ]) as Partial<EnvironmentInput>,
+      ),
+    );
+    expect(in3d.success).toBe(false);
+    expect(in3d.error!.issues.map((i) => i.message)).toContain(
+      'Scene "model" is a 3D scene: draw its route as a 3D path',
+    );
+  });
 });

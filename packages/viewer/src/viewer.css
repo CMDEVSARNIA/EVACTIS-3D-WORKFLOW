@@ -273,50 +273,50 @@
   pointer-events: auto;
 }
 
-/* Route chevrons on the floor, pulsing one after another towards the exit. */
+/*
+ * The route: a trail of chevrons lying on the floor from the reader's feet, safety green
+ * with a white edge (links are white with a navy edge), lit one after another towards
+ * the exit.
+ */
 .evx-viewer__route-arrows {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.evx-viewer__chevron {
+.evx-viewer__route-trail {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  inline-size: 64px;
-  block-size: 64px;
-  animation: evx-chevron 1.4s ease-in-out infinite;
-  animation-delay: calc(var(--i) * 0.16s);
-  will-change: transform, opacity;
-}
-.evx-viewer__chevron > svg {
-  display: block;
+  inset: 0;
   inline-size: 100%;
   block-size: 100%;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  overflow: visible;
 }
-.evx-viewer__chevron-edge {
+.evx-viewer__chevron {
+  fill: var(--evx-safe-green);
   stroke: var(--evx-white);
-  stroke-width: 11;
-}
-.evx-viewer__chevron-fill {
-  stroke: var(--evx-safe-green);
-  stroke-width: 6;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  animation: evx-chevron 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.12s);
 }
 @keyframes evx-chevron {
   0%,
   100% {
-    opacity: 0.35;
+    opacity: 0.55;
   }
-  40% {
+  35% {
     opacity: 1;
   }
 }
 .evx-viewer__route-arrows--still .evx-viewer__chevron {
   animation: none;
-  opacity: 1;
+  opacity: 0.95;
+}
+/*
+ * A link the route trail covers keeps working (click, keyboard) but is not drawn over
+ * the trail; keyboard focus shows it.
+ */
+.evx-viewer__floor-arrow--under-route:not(:focus-visible) .evx-viewer__floor-chevron {
+  visibility: hidden;
 }
 
 /*

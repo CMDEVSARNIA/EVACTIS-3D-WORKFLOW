@@ -211,6 +211,14 @@ export function checkReferences(env: Environment): ReferenceIssue[] {
           `Scene "${x.sceneId}" is not a 3D (GLB or splat) scene`,
         );
     });
+    r.trails.forEach((x, j) => {
+      ref(sceneIds, x.sceneId, [...p, 'trails', j, 'sceneId'], 'scene');
+      if (sceneIds.has(x.sceneId) && is3d(x.sceneId))
+        add(
+          [...p, 'trails', j, 'sceneId'],
+          `Scene "${x.sceneId}" is a 3D scene: draw its route as a 3D path`,
+        );
+    });
     refAudiences(r.audienceIds, [...p, 'audienceIds']);
     const end = env.equipment.find((e) => e.id === r.assemblyPointId);
     if (!end) add([...p, 'assemblyPointId'], `Unknown equipment "${r.assemblyPointId}"`);

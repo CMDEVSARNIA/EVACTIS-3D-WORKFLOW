@@ -70,9 +70,61 @@ test('the evacuation route goes to the nearest exit from each part of the buildi
     await go(page, scene);
     const shown = await page.evaluate(() => window.viewer!.showRoute()?.id ?? null);
     expect(shown, scene).toBe(route);
-    await expect(page.locator('.evx-viewer__chevron').first()).toBeVisible();
+    // A trail drawn for this scene, from the reader's feet (at least three chevrons).
+    expect(await page.locator('.evx-viewer__chevron').count(), scene).toBeGreaterThanOrEqual(3);
     await page.evaluate(() => window.viewer!.hideRoute());
   }
+});
+
+test('the route trail lies on the floor from the reader, over the link it follows, which still works', async ({
+  page,
+}) => {
+  await open(page);
+  await go(page, 'corridor-west');
+  const heading = await page.evaluate(
+    () =>
+      window.viewer!.showRoute()?.starts.find((s) => s.sceneId === 'corridor-west')?.heading ??
+      null,
+  );
+  // showRoute turns the view to face the way out; let that turn finish first.
+  await expect
+    .poll(() =>
+      page.evaluate((h) => {
+        const v = window.viewer!.getView();
+        return Math.abs(v.yaw - h!.yaw) + Math.abs(v.pitch - h!.pitch);
+      }, heading),
+    )
+    .toBeLessThan(0.5);
+  // Looking down the corridor towards reception, slightly down.
+  await page.evaluate(() => window.viewer!.setView({ yaw: -95, pitch: -30, fov: 95 }));
+  await idle(page);
+  const onScreen = await page.locator('.evx-viewer__chevron').evaluateAll(
+    (els) =>
+      els.filter((e) => {
+        const r = e.getBoundingClientRect();
+        return (e as SVGElement).style.visibility !== 'hidden' && r.width > 0 && r.top < 800;
+      }).length,
+  );
+  expect(onScreen).toBeGreaterThanOrEqual(5);
+  await page.screenshot({ path: test.info().outputPath('corridor-west-trail.png') });
+
+  // The link to reception lies on the trail: not drawn over it, but it still works.
+  const under = page.locator('.evx-viewer__floor-arrow--under-route');
+  await expect(under).toHaveCount(1);
+  await expect(under.locator('.evx-viewer__floor-chevron').first()).toHaveCSS(
+    'visibility',
+    'hidden',
+  );
+  await under.focus();
+  await expect(under.locator('.evx-viewer__floor-chevron').first()).toHaveCSS(
+    'visibility',
+    'visible',
+  );
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.viewer!.sceneId)).toBe('reception');
+  // Without a route, links are drawn as usual.
+  await page.evaluate(() => window.viewer!.hideRoute());
+  await expect(page.locator('.evx-viewer__floor-arrow--under-route')).toHaveCount(0);
 });
 
 test('emergency services see the utilities and panels that staff do not', async ({ page }) => {

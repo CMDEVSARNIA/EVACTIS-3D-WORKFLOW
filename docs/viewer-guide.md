@@ -26,7 +26,7 @@ runs entirely on your computer or your organisation's network; nothing is sent a
 - **Move**: select the arrows on the floor (they light up towards the next room) or the
   arrow buttons in the scene, or **Previous** and **Next**. The view turns to the arrow
   and walks on into the next scene. **Home** returns to the first scene. Evacuation
-  routes are shown differently, as green chevrons with a route banner.
+  routes are shown differently, as a trail of green chevrons with a route banner.
 - **Floor plan**: shows where you are ("You are here") and which way you face; select a
   place on the plan to go there. The small radar in the corner does the same.
 - **Keyboard**: Tab moves between controls, Enter selects. **Help** lists all of this.
@@ -35,8 +35,9 @@ runs entirely on your computer or your organisation's network; nothing is sent a
 
 - **Safety signs** in the scene mark equipment (extinguishers, alarm pulls, first aid,
   AEDs, exits…). Select one to see what it is, its tag and its inspection dates.
-- **Evacuation route** shows the way out from where you are: follow the green chevrons
-  to the assembly point. If an alternative route exists, it is one tap away.
+- **Evacuation route** shows the way out from where you are: a trail of green chevrons
+  on the floor starts at your feet; follow it to the assembly point. If an alternative
+  route exists, it is one tap away.
 - Routes and equipment shown were placed and confirmed by people, but buildings change:
   **in a real emergency, follow posted signs and the instructions of staff and
   responders.**
@@ -90,8 +91,8 @@ votre organisation; rien n’est transmis.
 - **Se déplacer** : sélectionnez les flèches au sol (elles s’allument vers la pièce
   suivante) ou les boutons flèche dans la scène, ou **Précédent** et **Suivant**. La vue
   se tourne vers la flèche et avance dans la scène suivante. **Accueil** ramène à la
-  première scène. Les itinéraires d’évacuation sont présentés autrement : chevrons verts
-  et bandeau d’itinéraire.
+  première scène. Les itinéraires d’évacuation sont présentés autrement : une piste de
+  chevrons verts et un bandeau d’itinéraire.
 - **Plan d’étage** : montre où vous êtes (« Vous êtes ici ») et dans quelle direction vous
   regardez; sélectionnez un endroit du plan pour y aller. Le petit radar dans le coin fait
   de même.
@@ -103,9 +104,9 @@ votre organisation; rien n’est transmis.
 - Les **panneaux de sécurité** dans la scène indiquent l’équipement (extincteurs,
   avertisseurs, premiers soins, DEA, sorties…). Sélectionnez-en un pour voir de quoi il
   s’agit, son numéro et ses dates d’inspection.
-- **Itinéraire d’évacuation** montre la sortie à partir de l’endroit où vous êtes : suivez
-  les chevrons verts jusqu’au point de rassemblement. S’il existe un itinéraire de
-  rechange, il est à un geste.
+- **Itinéraire d’évacuation** montre la sortie à partir de l’endroit où vous êtes : une
+  piste de chevrons verts part de vos pieds sur le sol; suivez-la jusqu’au point de
+  rassemblement. S’il existe un itinéraire de rechange, il est à un geste.
 - Les itinéraires et l’équipement affichés ont été placés et confirmés par des
   personnes, mais les bâtiments changent : **en cas d’urgence réelle, suivez la
   signalisation affichée et les consignes du personnel et des intervenants.**

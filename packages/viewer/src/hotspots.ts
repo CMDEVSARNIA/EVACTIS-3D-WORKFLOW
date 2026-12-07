@@ -105,7 +105,32 @@ export class HotspotLayer {
   set(hotspots: Hotspot[], lang: string): void {
     for (const i of this.items) i.el.remove();
     this.items = hotspots.map((h) => ({ hotspot: h, el: this.build(h, lang) }));
+    this.markUnderRoute();
     this.update();
+  }
+
+  private routeFloor: { e: number; n: number }[] = [];
+
+  /**
+   * The route trail's floor points in a panorama (metres east and north of the reader).
+   * A floor arrow the trail covers is not drawn over it, but still works (click, keys).
+   */
+  setRouteFloor(points: { e: number; n: number }[]): void {
+    this.routeFloor = points;
+    this.markUnderRoute();
+  }
+
+  private markUnderRoute(): void {
+    for (const { hotspot: h, el } of this.items) {
+      const p = h.position;
+      if (h.appearance.kind !== 'floor-arrow' || p.kind !== 'spherical') continue;
+      // Where floorShape centres the arrow.
+      const d = Math.min(8, Math.max(1.2, p.pitch < -1 ? EYE / Math.tan(-p.pitch * DEG) : 8));
+      const e = Math.sin(p.yaw * DEG) * d;
+      const n = Math.cos(p.yaw * DEG) * d;
+      const covered = this.routeFloor.some((q) => Math.hypot(q.e - e, q.n - n) < 0.9);
+      el.classList.toggle('evx-viewer__floor-arrow--under-route', covered);
+    }
   }
 
   /** The hotspots shown and their elements (VR draws the same kit artwork). */

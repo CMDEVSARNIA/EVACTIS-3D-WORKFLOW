@@ -136,6 +136,46 @@ describe('showcase facility', () => {
       expect(nearest(id), id).toBe('route-east');
   });
 
+  it('draws each route on the floor from the reader in every scene it starts in, never onto a wall', () => {
+    const tr = tracer(world());
+    for (const r of env.routes)
+      for (const st of r.starts) {
+        const trail = r.trails.find((t) => t.sceneId === st.sceneId);
+        expect(trail, `${r.id} ${st.sceneId}`).toBeDefined();
+        const c = sceneDef(st.sceneId).camera;
+        // Floor points (x, z) under the trail's directions, from under the camera.
+        const line: [number, number][] = [
+          [c[0], c[2]],
+          ...trail!.points.map((p) => {
+            const d = c[1] / Math.tan((-p.pitch * Math.PI) / 180);
+            const yaw = (p.yaw * Math.PI) / 180;
+            return [c[0] + Math.sin(yaw) * d, c[2] - Math.cos(yaw) * d] as [number, number];
+          }),
+        ];
+        let length = 0;
+        for (let i = 0; i < line.length - 1; i++) {
+          const [ax, az] = line[i]!;
+          const [bx, bz] = line[i + 1]!;
+          const len = Math.hypot(bx - ax, bz - az);
+          length += len;
+          // Every 20 cm of the line is floor in sight from the camera.
+          for (let t = 0; t <= len; t += 0.2) {
+            const x = ax + ((bx - ax) * t) / len;
+            const z = az + ((bz - az) * t) / len;
+            const v: [number, number, number] = [x - c[0], 0.02 - c[1], z - c[2]];
+            const dist = Math.hypot(...v);
+            const hit = tr.trace(c, [v[0] / dist, v[1] / dist, v[2] / dist]);
+            expect(
+              hit.t,
+              `${r.id} ${st.sceneId} at ${x.toFixed(1)}, ${z.toFixed(1)}`,
+            ).toBeGreaterThan(dist - 0.1);
+          }
+        }
+        // At least two chevrons (0.45 m, then every 0.75 m); indoors, at least three.
+        expect(length, st.sceneId).toBeGreaterThan(st.sceneId === 'assembly' ? 1.2 : 1.95);
+      }
+  });
+
   it('keeps shut-offs and the fire alarm panel for emergency services (and the complete view)', () => {
     for (const id of ['facp', 'riser', 'elec-main'])
       expect(env.equipment.find((e) => e.id === id)!.audienceIds).toEqual([

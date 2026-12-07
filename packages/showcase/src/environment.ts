@@ -374,6 +374,85 @@ const OUTSIDE_TO_ASSEMBLY: [number, number][] = [
   [-6, 17.2],
 ];
 
+/**
+ * The route's trail on the floor of a scene, from under the camera along `line` (building
+ * metres, x and z) for as far as the floor stays in sight: it ends before the first
+ * chevron that the Viewer would draw partly on a wall or furniture. Chevrons are laid as
+ * the Viewer lays them (first 0.45 m from the feet, then every 0.75 m, 0.5 to 0.9 m
+ * across).
+ */
+export function trailFor(sceneId: string, line: [number, number][]) {
+  const c = cam(sceneId);
+  const pts: [number, number][] = [[c[0], c[2]], ...line];
+  const seen = (x: number, z: number) => {
+    const d: V3 = [x - c[0], 0.02 - c[1], z - c[2]];
+    const dist = Math.hypot(...d);
+    return tr.trace(c, [d[0] / dist, d[1] / dist, d[2] / dist]).t >= dist - 0.08;
+  };
+  const kept: [number, number][] = [];
+  let end: [number, number] | null = null;
+  let next = 0.45;
+  let walked = 0;
+  outer: for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i]!;
+    const [bx, bz] = pts[i + 1]!;
+    const len = Math.hypot(bx - ax, bz - az);
+    const fx = (bx - ax) / len;
+    const fz = (bz - az) / len;
+    while (next <= walked + len) {
+      const t = (next - walked) / len;
+      const x = ax + (bx - ax) * t;
+      const z = az + (bz - az) * t;
+      const size = Math.min(0.9, 0.5 + 0.04 * Math.hypot(x - c[0], z - c[2]));
+      // Tip and both wing ends (u across, v along), as the Viewer draws a chevron.
+      const corners: [number, number][] = [
+        [0, 0.28],
+        [-0.5, -0.5],
+        [0.5, -0.5],
+      ];
+      const fits = corners.every(([u, v]) =>
+        seen(x + (fx * v - fz * u) * size, z + (fz * v + fx * u) * size),
+      );
+      if (!fits) break outer;
+      end = [x + fx * 0.05, z + fz * 0.05];
+      next += 0.75;
+    }
+    if (next > walked + len) kept.push([bx, bz]);
+    walked += len;
+  }
+  // Corners passed, then the end (just past the last chevron that fits).
+  const points = [
+    ...kept.filter((k) => end && walkedTo(pts, k) < walkedTo(pts, end)),
+    ...(end ? [end] : []),
+  ];
+  return { sceneId, points: points.map(([x, z]) => floorAt(sceneId, x, z)) };
+}
+
+/** Distance along a polyline to a point on it (its first segment that passes within 1 cm). */
+function walkedTo(pts: [number, number][], p: [number, number]): number {
+  let walked = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i]!;
+    const [bx, bz] = pts[i + 1]!;
+    const len = Math.hypot(bx - ax, bz - az);
+    const t = ((p[0] - ax) * (bx - ax) + (p[1] - az) * (bz - az)) / (len * len);
+    const q = [ax + (bx - ax) * t, az + (bz - az) * t];
+    if (t >= -1e-6 && t <= 1 + 1e-6 && Math.hypot(q[0]! - p[0], q[1]! - p[1]) < 0.01)
+      return walked + t * len;
+    walked += len;
+  }
+  return Infinity;
+}
+
+/** Outside: to the assembly point sign, stopping a little short of its post. */
+const assemblyTrail = () => {
+  const c = cam('assembly');
+  const dx = ASSEMBLY[0] - c[0];
+  const dz = ASSEMBLY[2] - c[2];
+  const k = Math.max(0, 1 - 0.6 / Math.hypot(dx, dz));
+  return trailFor('assembly', [[c[0] + dx * k, c[2] + dz * k]]);
+};
+
 export function routes(): Input['routes'] {
   // Each exit serves the half of the building nearest to it; the other is the alternative.
   // Starts only where a route passes (as Studio suggests them): a start counts as passing
@@ -403,6 +482,31 @@ export function routes(): Input['routes'] {
         toward('corridor-west', 10, 5.1),
         toward('office', 16, 6.2),
         toAssembly,
+      ],
+      // The way out drawn on the floor of each scene, along the route line.
+      trails: [
+        trailFor('reception', [
+          [5, 10.4],
+          [5, 15],
+        ]),
+        trailFor('boardroom', [
+          [8.5, -1.2],
+          [8.5, 1],
+          [6.2, 8.2],
+        ]),
+        trailFor('corridor-west', [
+          [10, 5.1],
+          [6.8, 7.4],
+          [5, 10.4],
+          [5, 15],
+        ]),
+        trailFor('office', [
+          [16, 7.2],
+          [16, 5.1],
+          [10, 5.1],
+          [6.8, 7.4],
+        ]),
+        assemblyTrail(),
       ],
       assemblyPointId: 'ap-1',
       confirmed: SHOWCASE_CONFIRMATION,
@@ -435,6 +539,29 @@ export function routes(): Input['routes'] {
         toward('shelter', 22, 4),
         toward('mechanical', 31, 4),
         toAssembly,
+      ],
+      trails: [
+        trailFor('corridor-east', [
+          [34, 5.1],
+          [35.2, 5.1],
+          [35.2, 15],
+        ]),
+        trailFor('breakroom', [
+          [28, 6.6],
+          [28, 5.1],
+          [34, 5.1],
+          [35.2, 5.1],
+        ]),
+        trailFor('shelter', [
+          [22, 5.1],
+          [34, 5.1],
+        ]),
+        trailFor('mechanical', [
+          [31, 3.4],
+          [31, 5.1],
+          [34, 5.1],
+        ]),
+        assemblyTrail(),
       ],
       assemblyPointId: 'ap-1',
       confirmed: SHOWCASE_CONFIRMATION,

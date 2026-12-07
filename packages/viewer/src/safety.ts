@@ -114,41 +114,114 @@ export function createSymbol(a: SymbolAppearance, label: string): HTMLButtonElem
 
 // ------------------------------------------------------------------- routes in scenes
 
-const CHEVRONS = 6;
-// A white outline under the green stroke keeps the arrows readable on any floor.
-const CHEVRON_SVG =
-  '<svg viewBox="0 0 40 40" aria-hidden="true"><path class="evx-viewer__chevron-edge" d="M6 27 20 13l14 14"/><path class="evx-viewer__chevron-fill" d="M6 27 20 13l14 14"/></svg>';
-
 export interface RouteView {
   route: Route;
   /** The other route offered one tap away. */
   alternative: Route | null;
 }
 
-/**
- * Chevrons on the floor leading the way out of the current scene, and the route banner
- * (route name, where it ends, the alternative route, the floor plan, close).
- */
-/** Metres between chevrons along a 3D route path. */
-const PATH_STEP = 0.9;
+/** Eye height above the floor in panoramas (metres), as for links. */
+const EYE = 1.6;
+const DEG = Math.PI / 180;
+/** One chevron on the floor in metres: u across, v along the way (tip at +v), as links. */
+const TRAIL_CHEVRON: [number, number][] = [
+  [-0.5, -0.22],
+  [0, 0.28],
+  [0.5, -0.22],
+  [0.5, -0.5],
+  [0, 0],
+  [-0.5, -0.5],
+];
+/** The first chevron's centre from the start of the trail, then one every step (metres). */
+const TRAIL_FIRST = 0.45;
+const TRAIL_STEP = 0.75;
+/** A trail made from a start heading alone reaches this far along the floor (metres). */
+const HEADING_REACH = 8;
+const TRAIL_MAX = 40;
+/** Chevrons handed to VR (nearest first). */
+const VR_CHEVRONS = 20;
 
-/** Points every `step` metres along a polyline (from its start), at most `max`. */
-export function samplePath(points: WorldPoint[], step: number, max: number): WorldPoint[] {
-  const out: WorldPoint[] = [];
-  let next = 0; // distance of the next sample from the start
+/**
+ * A point on the floor: metres east (`e`) and north (`n`), and its height `h` relative
+ * to the reader's eye in panoramas (-1.6) or in model metres in 3D scenes.
+ */
+export interface FloorPoint {
+  e: number;
+  n: number;
+  h: number;
+}
+export interface TrailChevron {
+  at: FloorPoint;
+  /** The way to go (unit vector, east and north). */
+  fe: number;
+  fn: number;
+  /** Metres across. */
+  size: number;
+}
+
+/** The floor point (relative to the reader) under a direction, at most `maxM` away. */
+export function floorPoint(dir: { yaw: number; pitch: number }, maxM = 30): FloorPoint {
+  const d = dir.pitch < -0.5 ? Math.min(maxM, EYE / Math.tan(-dir.pitch * DEG)) : maxM;
+  return { e: Math.sin(dir.yaw * DEG) * d, n: Math.cos(dir.yaw * DEG) * d, h: -EYE };
+}
+
+/**
+ * Chevrons along a floor line, the first `first` metres from its start and then one every
+ * `step`. A real size on the floor (0.5 m across close by, up to 0.9 m far away, so far
+ * chevrons stay readable); `distOf` gives a point's distance from the reader.
+ */
+export function trailChevrons(
+  line: FloorPoint[],
+  distOf: (p: FloorPoint) => number,
+  first = TRAIL_FIRST,
+  step = TRAIL_STEP,
+  max = TRAIL_MAX,
+): TrailChevron[] {
+  const out: TrailChevron[] = [];
+  let next = first;
   let walked = 0;
-  for (let i = 0; i < points.length - 1 && out.length < max; i++) {
-    const a = points[i]!;
-    const b = points[i + 1]!;
-    const len = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+  for (let i = 0; i < line.length - 1 && out.length < max; i++) {
+    const a = line[i]!;
+    const b = line[i + 1]!;
+    const len = Math.hypot(b.e - a.e, b.n - a.n);
+    if (len < 1e-6) continue;
     while (next <= walked + len && out.length < max) {
-      const t = len ? (next - walked) / len : 0;
-      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t });
+      const t = (next - walked) / len;
+      const at = { e: a.e + (b.e - a.e) * t, n: a.n + (b.n - a.n) * t, h: a.h + (b.h - a.h) * t };
+      out.push({
+        at,
+        fe: (b.e - a.e) / len,
+        fn: (b.n - a.n) / len,
+        size: Math.min(0.9, 0.5 + 0.04 * distOf(at)),
+      });
       next += step;
     }
     walked += len;
   }
   return out;
+}
+
+/** The six corners of a chevron on the floor. */
+export function chevronCorners(c: TrailChevron): FloorPoint[] {
+  const re = c.fn;
+  const rn = -c.fe;
+  return TRAIL_CHEVRON.map(([u, v]) => ({
+    e: c.at.e + (c.fe * v + re * u) * c.size,
+    n: c.at.n + (c.fn * v + rn * u) * c.size,
+    h: c.at.h,
+  }));
+}
+
+/**
+ * The floor line of a route in a panorama: from under the reader's feet through the
+ * authored trail points, or straight towards the start heading when none was drawn.
+ */
+export function panoramaTrailLine(route: Route, sceneId: string): FloorPoint[] | null {
+  const feet = { e: 0, n: 0, h: -EYE };
+  const drawn = route.trails.find((t) => t.sceneId === sceneId);
+  if (drawn) return [feet, ...drawn.points.map((p) => floorPoint(p))];
+  const h = routeHeading(route, sceneId);
+  return h ? [feet, floorPoint(h, HEADING_REACH)] : null;
 }
 
 let routeIds = 0;
@@ -157,13 +230,19 @@ const CARET_SVG =
 const CROSS_SVG =
   '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';
 
+/**
+ * The way out of the current scene as a trail of chevrons lying on the floor from the
+ * reader's feet, and the route banner (route name, where it ends, the alternative route,
+ * the floor plan, close).
+ */
 export class RouteLayer {
   readonly el: HTMLDivElement;
   readonly banner: HTMLDivElement;
-  private chevrons: HTMLElement[] = [];
-  private heading: { yaw: number; pitch: number } | null = null;
-  /** GLB and splat scenes: points along the route drawn on the model's floor. */
-  private path: WorldPoint[] | null = null;
+  private svg: SVGSVGElement;
+  private chevrons: SVGPolygonElement[] = [];
+  private trail: TrailChevron[] = [];
+  /** GLB and splat scenes: trail points are model metres (east = x, north = -z). */
+  private in3d = false;
   /**
    * Above the toolbar (narrow frames) the banner is one row until the reader opens it,
    * so it hides as little of the way ahead as possible; a choice closes it again.
@@ -179,6 +258,9 @@ export class RouteLayer {
     this.el = document.createElement('div');
     this.el.className = 'evx-viewer__route-arrows';
     this.el.setAttribute('aria-hidden', 'true');
+    this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    this.svg.setAttribute('class', 'evx-viewer__route-trail');
+    this.el.append(this.svg);
     this.banner = document.createElement('div');
     this.banner.className = 'evx-viewer__route';
     this.banner.setAttribute('role', 'region');
@@ -206,12 +288,18 @@ export class RouteLayer {
     reducedMotion: boolean,
   ): void {
     this.el.classList.toggle('evx-viewer__route-arrows--still', reducedMotion);
-    this.el.replaceChildren();
+    this.svg.replaceChildren();
     this.chevrons = [];
-    this.heading = view && scene ? routeHeading(view.route, scene.id) : null;
+    this.trail = [];
     const drawn = view && scene ? view.route.paths3d.find((x) => x.sceneId === scene.id) : null;
-    this.path = drawn ? samplePath(drawn.points, PATH_STEP, 14) : null;
-    if (this.path) this.heading = null;
+    this.in3d = !!drawn;
+    if (drawn) {
+      const line = drawn.points.map((p) => ({ e: p.x, n: -p.z, h: p.y }));
+      this.trail = trailChevrons(line, (p) => this.renderer.toView(this.world(p)).distance);
+    } else if (view && scene) {
+      const line = panoramaTrailLine(view.route, scene.id);
+      if (line) this.trail = trailChevrons(line, (p) => Math.hypot(p.e, p.n));
+    }
     this.banner.hidden = !view;
     if (!view) {
       this.banner.replaceChildren();
@@ -222,15 +310,13 @@ export class RouteLayer {
     const r = view.route;
     this.el.dataset.routeId = r.id;
     this.el.dataset.priority = r.priority;
-    if (this.heading || this.path)
-      for (let i = 0; i < (this.path?.length ?? CHEVRONS); i++) {
-        const c = document.createElement('span');
-        c.className = 'evx-viewer__chevron';
-        c.style.setProperty('--i', String(i));
-        c.innerHTML = CHEVRON_SVG;
-        this.el.append(c);
-        this.chevrons.push(c);
-      }
+    this.trail.forEach((_, i) => {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+      c.setAttribute('class', 'evx-viewer__chevron');
+      c.style.setProperty('--i', String(i));
+      this.svg.append(c);
+      this.chevrons.push(c);
+    });
 
     const end = env.equipment.find((e) => e.id === r.assemblyPointId);
     const endName = end ? equipmentTitle(env, end, lang) : t.assemblyPoint;
@@ -273,7 +359,7 @@ export class RouteLayer {
     hint.setAttribute('aria-live', 'polite');
     hint.textContent = atEnd
       ? t.reached(endName)
-      : this.heading || this.path
+      : this.trail.length
         ? t.follow(endName)
         : t.offRoute;
     const buttons = document.createElement('div');
@@ -310,50 +396,55 @@ export class RouteLayer {
     this.more?.setAttribute('aria-expanded', String(open));
   }
 
-  /** Repositions the chevrons for the current camera (after each rendered frame). */
-  /**
-   * Where the chevrons are, for VR: directions from the reader and distances in metres
-   * (panoramas: on a floor 1.6 m below the eye). Empty when no route is shown.
-   */
-  get points(): { yaw: number; pitch: number; distance: number }[] {
-    const h = this.heading;
-    if ((!h && !this.path) || !this.chevrons.length) return [];
-    if (this.path) return this.path.map((q) => this.renderer.toView(q));
-    return this.chevrons.map((_, i) => {
-      const pitch = -40 + ((h!.pitch + 4 + 40) * i) / (CHEVRONS - 1);
-      const distance = pitch < -10 ? Math.min(6, 1.6 / Math.sin(-pitch * (Math.PI / 180))) : 6;
-      return { yaw: h!.yaw, pitch, distance };
-    });
+  /** Model coordinates of a 3D trail point. */
+  private world(p: FloorPoint): WorldPoint {
+    return { x: p.e, y: p.h, z: -p.n };
   }
 
+  /** Direction and distance of a trail point from the reader. */
+  private view(p: FloorPoint): { yaw: number; pitch: number; distance: number } {
+    if (this.in3d) return this.renderer.toView(this.world(p));
+    const flat = Math.hypot(p.e, p.n);
+    return {
+      yaw: Math.atan2(p.e, p.n) / DEG,
+      pitch: Math.atan2(p.h, flat) / DEG,
+      distance: Math.hypot(flat, p.h),
+    };
+  }
+
+  /**
+   * Where the chevrons are, for VR: directions from the reader and distances in metres
+   * (panoramas: on a floor 1.6 m below the eye), nearest first. Empty when no route is
+   * shown.
+   */
+  get points(): { yaw: number; pitch: number; distance: number }[] {
+    if (!this.chevrons.length) return [];
+    return this.trail.slice(0, VR_CHEVRONS).map((c) => this.view(c.at));
+  }
+
+  /**
+   * Floor points of the trail around the reader (metres east and north), for the links
+   * it covers; empty in 3D scenes and when no route is shown.
+   */
+  get floorPoints(): { e: number; n: number }[] {
+    return this.in3d || !this.chevrons.length ? [] : this.trail.map((c) => c.at);
+  }
+
+  /** Lays the chevrons on the floor for the current camera (after each rendered frame). */
   update(): void {
-    const h = this.heading;
-    if ((!h && !this.path) || !this.chevrons.length) return;
-    // Panoramas: from near the reader's feet towards the heading, receding along the
-    // floor. 3D scenes: along the drawn path, seen from the viewpoint.
-    const pts = this.path
-      ? this.path.map((q) => {
-          const d = this.renderer.toView(q);
-          return this.renderer.project(d.yaw, d.pitch);
-        })
-      : this.chevrons.map((_, i) => {
-          const pitch = -40 + ((h!.pitch + 4 + 40) * i) / (CHEVRONS - 1);
-          return this.renderer.project(h!.yaw, pitch);
-        });
-    pts.forEach((p, i) => {
-      const el = this.chevrons[i]!;
-      if (!p) {
+    this.trail.forEach((c, i) => {
+      const el = this.chevrons[i];
+      if (!el) return;
+      const pts = chevronCorners(c).map((p) => {
+        const d = this.view(p);
+        return this.renderer.project(d.yaw, d.pitch);
+      });
+      if (pts.some((p) => !p)) {
         el.style.visibility = 'hidden';
         return;
       }
-      const next = pts[i + 1] ?? null;
-      const prev = pts[i - 1] ?? null;
-      const a = next ?? p;
-      const b = next ? p : (prev ?? p);
-      const angle = (Math.atan2(a.x - b.x, -(a.y - b.y)) * 180) / Math.PI;
-      const scale = 1.25 - (0.6 * i) / (CHEVRONS - 1);
       el.style.visibility = '';
-      el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%) rotate(${angle.toFixed(1)}deg) scale(${scale.toFixed(2)})`;
+      el.setAttribute('points', pts.map((p) => `${p!.x.toFixed(1)},${p!.y.toFixed(1)}`).join(' '));
     });
   }
 }

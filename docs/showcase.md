@@ -11,7 +11,9 @@ on a public website.
 - One L-shaped floor: reception, boardroom, open office, break room, shelter-in-place
   room, mechanical room and a corridor; an outdoor scene at the assembly point.
 - Two exits (main entrance, east exit), each with its evacuation route; the Viewer
-  shows the nearer one from wherever the visitor stands, the other one tap away.
+  shows the nearer one from wherever the visitor stands, the other one tap away. In each
+  scene the route is a trail on the floor from the visitor's feet, drawn along the route
+  line from the building's geometry and ending where the floor leaves sight (ADR 0026).
 - Two AEDs, six extinguishers, pull stations, first-aid kits, the water and gas shut-offs
   (main and kitchen range), the electrical main, the sprinkler riser and the fire alarm
   panel. Audiences: General, Staff & contractors (the default), Emergency services and

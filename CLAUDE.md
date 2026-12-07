@@ -526,6 +526,16 @@ makes network calls at runtime.
     any arrow under the banner, banner inside the frame) at 1280×800, 1200×675, 390×844,
     342×600 and 844×390 (`e2e/viewer-safety.spec.ts`).
 
+94. **The route is a trail on the floor from the reader's feet** (Evactis, 2026-12-05,
+    after a mock-up; ADR 0026): `Route.trails` gives, per panorama scene, floor
+    directions in walking order (additive to schema v1); chevrons every 0.75 m, laid
+    flat in perspective, green with a white edge. Without a trail, a straight one runs
+    from the feet towards the start heading (≤ 8 m). A link arrow the trail covers is not
+    drawn over it but still works (click, keyboard; focus shows it). Trails are authored
+    data until Studio's drawing tool (clicks on the preview floor, suggested from the
+    plan line, confirmed by the author) is built. The showcase's trails follow its route
+    lines and stop where a chevron would land on a wall (checked by test).
+
 ## Requirements added by Evactis
 
 - **Insta360 originals drop straight into Studio** (Evactis, 2026-10-15): `.insp` photos

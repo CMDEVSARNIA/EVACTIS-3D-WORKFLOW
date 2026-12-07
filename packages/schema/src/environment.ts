@@ -356,6 +356,27 @@ export const RouteSchema = z.object({
   paths3d: z
     .array(z.object({ sceneId: IdSchema, points: z.array(WorldPointSchema).min(2) }))
     .default([]),
+  /**
+   * In panorama scenes: the way out drawn on the floor, starting under the reader's feet.
+   * Points are floor directions from the camera (below the horizon), in walking order;
+   * the trail ends at the last one (where the floor stops being in sight, e.g. through a
+   * doorway). Drawn or accepted by an author, never generated. Without one, the Viewer
+   * draws a straight trail from the reader's feet towards the scene's start heading.
+   */
+  trails: z
+    .array(
+      z.object({
+        sceneId: IdSchema,
+        points: z
+          .array(
+            SphericalSchema.refine((p) => p.pitch < -1, {
+              message: 'A trail point lies on the floor (below the horizon)',
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .default([]),
   audienceIds: AudienceFilterSchema,
   confirmed: HumanConfirmationSchema.optional(),
 });

@@ -1190,6 +1190,7 @@ export class Viewer {
       uiStrings(this.lang),
       this.reducedMotion,
     );
+    this.hotspots.setRouteFloor(this.routes.floorPoints);
   }
 
   private refreshHotspots() {

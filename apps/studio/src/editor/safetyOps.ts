@@ -205,6 +205,7 @@ export function addRoute(
     segments: [{ floorId: r.floorId, points: r.points.map((p) => ({ x: r1(p.x), y: r1(p.y) })) }],
     sceneSequence: [],
     paths3d: [],
+    trails: [],
     zoneIds: [],
     assemblyPointId: r.assemblyPointId,
     starts: [],
@@ -259,6 +260,7 @@ export function setRouteScenes(env: Environment, id: string, sceneIds: string[])
   for (const s of sceneIds) scene(env, s);
   r.sceneSequence = [...new Set(sceneIds)];
   r.starts = r.starts.filter((s) => r.sceneSequence.includes(s.sceneId));
+  r.trails = r.trails.filter((s) => r.sceneSequence.includes(s.sceneId));
   delete r.confirmed;
 }
 
