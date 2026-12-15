@@ -6,4 +6,5 @@ pub mod identity;
 pub mod launch;
 pub mod net;
 pub mod project;
+pub mod share;
 pub mod smoke;

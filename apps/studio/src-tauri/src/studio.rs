@@ -7,6 +7,7 @@
 use evx_core::{
     history::{self, Snapshot, SnapshotKind},
     project::{self, ProjectLocation},
+    share,
 };
 use evx_media::{
     library::{self, AssetRecord},
@@ -59,6 +60,9 @@ pub const COMMANDS: &[&str] = &[
     "package_installer",
     "package_discard",
     "media_sizes",
+    "project_share",
+    "merge_open",
+    "merge_media",
 ];
 
 pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
@@ -92,6 +96,9 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         crate::delivery::package_installer,
         crate::delivery::package_discard,
         media_sizes,
+        project_share,
+        merge_open,
+        merge_media,
     ]
 }
 
@@ -588,6 +595,176 @@ fn smoke_workspace(state: State<'_, Studio>) -> Result<String, CommandError> {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| CommandError::project(e.to_string()))?;
     Ok(path_string(dir))
+}
+
+// ---------------------------------------------------------------- working with a colleague
+
+/// Progress of a copy (a project for a colleague, or their media into this project).
+#[derive(Clone, Serialize)]
+#[serde(tag = "event", rename_all = "camelCase")]
+pub enum CopyEvent {
+    Progress { done: u64, total: u64 },
+    /// `path`: the copied project's file (project copies only).
+    Finished { path: Option<String> },
+    Failed { code: String, message: String },
+}
+
+fn start_job(state: &Studio) -> (u32, Arc<AtomicBool>) {
+    let job = state.next_job.fetch_add(1, Ordering::Relaxed);
+    let cancel = Arc::new(AtomicBool::new(false));
+    state.jobs.lock().unwrap().insert(job, cancel.clone());
+    (job, cancel)
+}
+
+fn progress_sender(on_event: &Channel<CopyEvent>) -> impl Fn(u64, u64) + '_ {
+    let last = Mutex::new(Instant::now() - Duration::from_secs(1));
+    move |done, total| {
+        let mut l = last.lock().unwrap();
+        if done >= total || l.elapsed() >= Duration::from_millis(100) {
+            *l = Instant::now();
+            let _ = on_event.send(CopyEvent::Progress { done, total });
+        }
+    }
+}
+
+fn end_job(app: &AppHandle, job: u32) {
+    if let Some(state) = app.try_state::<Studio>() {
+        state.jobs.lock().unwrap().remove(&job);
+    }
+}
+
+fn failed(message: String) -> CopyEvent {
+    let code = if message == "cancelled" { "cancelled" } else { "project" };
+    CopyEvent::Failed { code: code.into(), message }
+}
+
+/// Copies the open project (manifest, media, versions) into `<dest>/<project name>/` for
+/// a colleague. The UI saves a permanent version first: the point the copies share.
+#[tauri::command]
+fn project_share(
+    app: AppHandle,
+    state: State<'_, Studio>,
+    dest: String,
+    on_event: Channel<CopyEvent>,
+) -> Result<u32, CommandError> {
+    let loc = state.location()?;
+    let (job, cancel) = start_job(&state);
+    std::thread::spawn(move || {
+        let progress = progress_sender(&on_event);
+        let _ = on_event.send(match share::copy_project(&loc, Path::new(&dest), &cancel, &progress) {
+            Ok(copy) => CopyEvent::Finished { path: Some(path_string(copy.manifest)) },
+            Err(e) => failed(e),
+        });
+        end_job(&app, job);
+    });
+    Ok(job)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MergeBase {
+    snapshot: Snapshot,
+    manifest: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MergeSource {
+    name: String,
+    manifest: String,
+    /// The newest version both projects hold: where the copies went separate ways.
+    base: Option<MergeBase>,
+    /// Assets in the colleague's library that this project lacks, and their size.
+    media: Vec<String>,
+    media_bytes: u64,
+}
+
+fn other_project(state: &Studio, path: &str) -> Result<(ProjectLocation, ProjectLocation), CommandError> {
+    let mine = state.location()?;
+    let theirs = project::locate(Path::new(path)).map_err(CommandError::project)?;
+    let same = |a: &Path, b: &Path| a.canonicalize().ok().is_some_and(|a| b.canonicalize().ok() == Some(a));
+    if same(&mine.root, &theirs.root) {
+        return Err(CommandError::new("same-project", "this is the open project"));
+    }
+    Ok((mine, theirs))
+}
+
+/// Their asset folders this project lacks. Only plain asset IDs (hex) are taken, so a
+/// damaged or crafted copy cannot write outside `media/`.
+fn missing_assets(mine: &ProjectLocation, theirs: &ProjectLocation) -> Result<Vec<String>, CommandError> {
+    Ok(library::list(&theirs.root)?
+        .assets
+        .into_iter()
+        .map(|a| a.id)
+        .filter(|id| !id.is_empty() && id.chars().all(|c| c.is_ascii_hexdigit()))
+        .filter(|id| library::asset_dir(&theirs.root, id).is_dir() && !library::exists(&mine.root, id))
+        .collect())
+}
+
+/// Reads a colleague's copy for merging (read only): its manifest, the version both
+/// projects share, and the media it would bring.
+#[tauri::command]
+fn merge_open(state: State<'_, Studio>, path: String) -> Result<MergeSource, CommandError> {
+    let (mine, theirs) = other_project(&state, &path)?;
+    let manifest = std::fs::read_to_string(&theirs.manifest).map_err(|e| CommandError::project(e.to_string()))?;
+    check_json(&manifest)?;
+    let base = match share::merge_base(&mine, &theirs).map_err(CommandError::project)? {
+        Some((snapshot, bytes)) => Some(MergeBase {
+            snapshot,
+            manifest: String::from_utf8(bytes).map_err(|_| CommandError::project("the shared version is not UTF-8".into()))?,
+        }),
+        None => None,
+    };
+    let media = missing_assets(&mine, &theirs)?;
+    let mut media_bytes = 0;
+    for id in &media {
+        media_bytes += share::folder_bytes(&library::asset_dir(&theirs.root, id)).map_err(CommandError::project)?;
+    }
+    Ok(MergeSource {
+        name: theirs.manifest.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default(),
+        manifest,
+        base,
+        media,
+        media_bytes,
+    })
+}
+
+/// Copies the colleague's media this project lacks into `media/` (content-addressed, so
+/// nothing existing is touched). The UI applies the merged manifest afterwards.
+#[tauri::command]
+fn merge_media(
+    app: AppHandle,
+    state: State<'_, Studio>,
+    path: String,
+    on_event: Channel<CopyEvent>,
+) -> Result<u32, CommandError> {
+    let (mine, theirs) = other_project(&state, &path)?;
+    let ids = missing_assets(&mine, &theirs)?;
+    let (job, cancel) = start_job(&state);
+    std::thread::spawn(move || {
+        let progress = progress_sender(&on_event);
+        let result = (|| {
+            let mut total = 0;
+            for id in &ids {
+                total += share::folder_bytes(&library::asset_dir(&theirs.root, id))?;
+            }
+            let mut done = 0;
+            progress(0, total);
+            for id in &ids {
+                let from = library::asset_dir(&theirs.root, id);
+                let to = library::asset_dir(&mine.root, id);
+                share::copy_folder(&from, &to, &cancel, &mut done, &|d| progress(d, total))?;
+            }
+            progress(total, total);
+            Ok::<_, String>(())
+        })();
+        let _ = on_event.send(match result {
+            Ok(()) => CopyEvent::Finished { path: None },
+            Err(e) => failed(e),
+        });
+        end_job(&app, job);
+    });
+    Ok(job)
 }
 
 #[cfg(test)]

@@ -10,6 +10,7 @@
  */
 import type {
   AssetRecord,
+  CopyEvent,
   ImportEvent,
   ImportPurpose,
   MediaTools,
@@ -43,6 +44,20 @@ const state = {
   fixtures: null as Fixture[] | null,
   /** Files "written" by exports, by path (read by the e2e tests). */
   exports: new Map<string, Uint8Array>(),
+  /**
+   * Project copies made for a colleague, by manifest path: their manifest, versions and
+   * library. The e2e tests edit a copy's manifest to play the colleague.
+   */
+  copies: new Map<
+    string,
+    {
+      manifest: string;
+      snapshots: (Snapshot & { manifest: string })[];
+      library: AssetRecord[];
+    }
+  >(),
+  /** Paths the next project pickers return, in order (then the fixture project). */
+  pickQueue: [] as string[],
 };
 
 declare global {
@@ -143,6 +158,49 @@ export const memoryApi: StudioApi = {
     return 1;
   },
   cancelImport: async () => {},
+  shareProject: async (dest, onEvent) => {
+    const name = 'Copy';
+    const path = `${dest}/${name}/${name}.evxproj`;
+    if (state.copies.has(path))
+      throw { code: 'project', message: `${dest}/${name} already exists` };
+    state.copies.set(path, {
+      manifest: state.manifest,
+      snapshots: state.snapshots.map((s) => ({ ...s })),
+      library: [...state.library],
+    });
+    setTimeout(() => {
+      onEvent({ event: 'progress', done: 1, total: 2 } satisfies CopyEvent);
+      onEvent({ event: 'finished', path });
+    }, 0);
+    return 2;
+  },
+  // Like evx_core::share::merge_base: the newest version both hold with the same content.
+  openMergeSource: async (path) => {
+    const copy = state.copies.get(path);
+    if (!copy) throw { code: 'project', message: `no project at ${path}` };
+    const shared = state.snapshots.find((s) =>
+      copy.snapshots.some((c) => c.id === s.id && c.manifest === s.manifest),
+    );
+    const media = copy.library.filter((a) => !state.library.some((m) => m.id === a.id));
+    return {
+      name: path.replace(/^.*\//, '').replace(/\.evxproj$/, ''),
+      manifest: copy.manifest,
+      base: shared ? { snapshot: strip(shared), manifest: shared.manifest } : null,
+      media: media.map((a) => a.id),
+      mediaBytes: media.reduce((n, a) => n + a.bytes, 0),
+    };
+  },
+  mergeMedia: async (path, onEvent) => {
+    const copy = state.copies.get(path);
+    if (!copy) throw { code: 'project', message: `no project at ${path}` };
+    setTimeout(() => {
+      for (const a of copy.library)
+        if (!state.library.some((m) => m.id === a.id)) state.library.push(a);
+      onEvent({ event: 'finished', path: null });
+    }, 0);
+    return 3;
+  },
+  cancelJob: async () => {},
   removeAsset: async (id) => {
     state.library = state.library.filter((a) => a.id !== id);
   },
@@ -152,6 +210,8 @@ export const memoryApi: StudioApi = {
   }),
   pickFolder: async () => '/e2e',
   pickProject: async () => {
+    const queued = state.pickQueue.shift();
+    if (queued) return queued;
     const res = await fetch(`./${ROOT}/project.json`);
     return res.ok ? `${ROOT}/${((await res.json()) as { file: string }).file}` : null;
   },

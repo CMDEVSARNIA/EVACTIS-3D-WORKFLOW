@@ -78,6 +78,21 @@ divider beside a side panel (or focus it and use the arrow keys; double-click re
 make it wider or narrower. **A− / A+** in the top bar (or Ctrl − / Ctrl + / Ctrl 0)
 make the whole interface smaller or larger. Studio remembers both on this computer.
 
+**Splitting the work with a colleague** (Versions tab):
+
+1. **Copy for a colleague…**: pick a folder (a USB drive or a shared folder). Studio
+   saves a version named "Copy for a colleague" and copies the whole project there.
+   Give that folder to your colleague; they open it in their own Studio.
+2. Each of you works on your own part (for example, one floor each).
+3. **Merge a colleague's copy…**: open their copy. Studio lists their changes, which
+   merge on their own, and the items you both changed: choose **Keep mine** or **Take
+   theirs** for each. Items are taken whole, so a confirmation stays with the item it
+   confirmed; something still in use is not removed. **Merge** saves a version "Before
+   merging" first, brings in their media and is one step you can undo.
+4. For another round, make a fresh copy: merging the same copy twice shows the first
+   round's edits again as conflicts. Only copies made with **Copy for a colleague** can
+   be merged.
+
 ### Before delivering
 
 - Every safety item confirmed by a named person, plans printed and checked on site.
@@ -164,6 +179,22 @@ propre panneau. Faites glisser le séparateur à côté d’un panneau latéral 
 focus et utilisez les flèches; un double-clic rétablit) pour l’élargir ou le rétrécir.
 **A− / A+** dans la barre du haut (ou Ctrl − / Ctrl + / Ctrl 0) réduisent ou agrandissent
 toute l’interface. Studio retient les deux sur cet ordinateur.
+
+**Partager le travail avec un collègue** (onglet Versions) :
+
+1. **Copier pour un collègue…** : choisissez un dossier (clé USB ou dossier partagé).
+   Studio enregistre une version « Copie pour un collègue » et y copie tout le projet.
+   Remettez ce dossier à votre collègue, qui l’ouvre dans son propre Studio.
+2. Chacun travaille sur sa partie (par exemple, un étage chacun).
+3. **Fusionner la copie d’un collègue…** : ouvrez sa copie. Studio énumère ses
+   changements, qui se fusionnent d’eux-mêmes, et les éléments modifiés par vous deux :
+   choisissez **Garder le mien** ou **Prendre le sien** pour chacun. Les éléments sont
+   pris en entier : une confirmation reste avec l’élément qu’elle confirme; un élément
+   encore utilisé n’est pas supprimé. **Fusionner** enregistre d’abord une version
+   « Avant la fusion », ajoute ses médias et constitue une seule étape annulable.
+4. Pour une autre ronde, faites une nouvelle copie : fusionner deux fois la même copie
+   présente de nouveau les changements de la première ronde comme des conflits. Seules
+   les copies faites avec **Copier pour un collègue** peuvent être fusionnées.
 
 ### Avant de livrer
 

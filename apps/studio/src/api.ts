@@ -109,6 +109,23 @@ export type ImportEvent =
   | { event: 'failed'; index: number; path: string; code: string; message: string }
   | { event: 'finished'; imported: number; failed: number; cancelled: boolean };
 
+/** Progress of a project copy or of bringing a colleague's media in (studio.rs CopyEvent). */
+export type CopyEvent =
+  | { event: 'progress'; done: number; total: number }
+  | { event: 'finished'; path: string | null }
+  | { event: 'failed'; code: string; message: string };
+
+/** A colleague's copy, read for merging (studio.rs MergeSource). */
+export interface MergeSource {
+  name: string;
+  manifest: string;
+  /** The newest version both projects hold; null when they share none. */
+  base: { snapshot: Snapshot; manifest: string } | null;
+  /** Their media this project lacks (asset IDs) and its size in bytes. */
+  media: string[];
+  mediaBytes: number;
+}
+
 export type FileDrop = { type: 'over' } | { type: 'leave' } | { type: 'drop'; paths: string[] };
 
 export interface PackageTools {
@@ -158,6 +175,22 @@ const tauriApi = {
     return invoke<number>('media_import', { paths, purpose, onEvent: channel });
   },
   cancelImport: (job: number) => invoke<void>('media_cancel', { job }),
+  /** Copies the open project into `<dest>/<name>/` for a colleague; returns the job. */
+  shareProject: (dest: string, onEvent: (e: CopyEvent) => void) => {
+    const channel = new Channel<CopyEvent>();
+    channel.onmessage = onEvent;
+    return invoke<number>('project_share', { dest, onEvent: channel });
+  },
+  /** Reads a colleague's copy (read only) for a merge. */
+  openMergeSource: (path: string) => invoke<MergeSource>('merge_open', { path }),
+  /** Copies the colleague's media this project lacks; returns the job. */
+  mergeMedia: (path: string, onEvent: (e: CopyEvent) => void) => {
+    const channel = new Channel<CopyEvent>();
+    channel.onmessage = onEvent;
+    return invoke<number>('merge_media', { path, onEvent: channel });
+  },
+  /** Cancels an import, copy or media merge. */
+  cancelJob: (job: number) => invoke<void>('media_cancel', { job }),
   removeAsset: (id: string) => invoke<void>('media_remove', { id }),
   mediaTools: () => invoke<MediaTools>('media_tools'),
   pickFolder: (title: string) => invoke<string | null>('pick_folder', { title }),

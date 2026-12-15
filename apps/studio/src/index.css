@@ -904,6 +904,39 @@ textarea.evx-field {
   padding: 0.85rem 1.1rem;
 }
 
+/* Merging a colleague's copy: their changes and the items both of you changed. */
+.evx-merge-list {
+  display: grid;
+  gap: 0.3rem;
+  max-block-size: 18rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.evx-merge-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-block: 0.2rem;
+  border-block-end: 1px solid var(--evx-rule);
+}
+.evx-merge-tag {
+  min-inline-size: 5.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.evx-merge-conflict {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--evx-rule);
+  border-inline-start: 3px solid var(--evx-accent);
+  border-radius: 0.4rem;
+}
+
 /* Skin designer: the Viewer at device size, scaled to fit, with selectable outlines. */
 .evx-skin-preview {
   display: grid;

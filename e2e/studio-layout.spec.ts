@@ -116,9 +116,10 @@ test('the interface size changes with A- / A+ and Ctrl - / + / 0, and is remembe
   await page.keyboard.press('Control+=');
   expect(await zoom()).toBe('1.1');
   await page.reload();
-  expect(await zoom()).toBe('1.1');
+  // Applied when Studio mounts, a moment after the page loads.
+  await expect.poll(zoom).toBe('1.1');
   await page.keyboard.press('Control+0');
-  expect(await zoom()).toBe('1');
+  await expect.poll(zoom).toBe('1');
 });
 
 test('the project bar is slim, and full screen is a button as well as F11', async ({ page }) => {

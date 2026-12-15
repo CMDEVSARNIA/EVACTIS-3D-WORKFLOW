@@ -121,6 +121,8 @@ const SAME = new Set([
   'Volume',
   'Information',
   'Module',
+  'Variable',
+  'Zone',
 ]);
 // Strings with no letters (symbols, numbers, punctuation) need no translation; a unit
 // in brackets ("Distance (m)") does not count as a word.

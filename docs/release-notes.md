@@ -22,6 +22,9 @@ anywhere.
   3D models (GLB) and Gaussian splats; everything is checked and prepared on the computer.
 - Build the tour: scenes, links and information points, floors with scaled plans, link
   suggestions you accept one by one; undo/redo, automatic saving and local versions.
+- Split the work between two people: copy the project for a colleague, then merge
+  their copy back; their changes merge on their own and you choose only where you both
+  changed the same item.
 - Safety layer: equipment, primary and alternative evacuation routes (with the trail on
   the floor drawn in each scene's preview), assembly points and postings, each confirmed
   by a named person; only confirmed items are shown and
@@ -94,6 +97,9 @@ n’est jamais transmis.
 - Construction de la visite : scènes, liens et points d’information, étages avec plans à
   l’échelle, liens suggérés que vous acceptez un à un; annuler/rétablir, enregistrement
   automatique et versions locales.
+- Partage du travail entre deux personnes : copiez le projet pour un collègue, puis
+  fusionnez sa copie; ses changements se fusionnent d’eux-mêmes et vous ne choisissez que
+  là où vous avez tous deux modifié le même élément.
 - Couche sécurité : équipement, itinéraires d’évacuation principal et de rechange (avec
   leur tracé au sol dessiné dans l’aperçu de chaque scène), points de rassemblement et
   affichages, chacun confirmé par une personne nommée; seuls

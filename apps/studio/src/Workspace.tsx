@@ -259,7 +259,14 @@ export function Workspace({
             onSmoke={onSmoke}
           />
         )}
-        {tab === 'versions' && <Versions t={t} lang={lang} store={store} />}
+        {tab === 'versions' && (
+          <Versions
+            t={t}
+            lang={lang}
+            store={store}
+            onAssetsChanged={() => void api.listLibrary().then((l) => setAssets(l.assets))}
+          />
+        )}
       </div>
     </div>
   );

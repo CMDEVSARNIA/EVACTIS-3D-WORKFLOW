@@ -538,6 +538,15 @@ makes network calls at runtime.
     confirmation (ADR 0026, amended). The showcase's trails follow its route
     lines and stop where a chevron would land on a wall (checked by test).
 
+95. **Two people split a project by copy, then merge** (Evactis, 2026-12-15; ADR 0027):
+    "Copy for a colleague" saves a permanent version and copies the project folder; "Merge
+    a colleague's copy" merges three-way against the newest version both hold. Items are
+    merged whole by id (floors inside buildings, settings per key), so confirmations stay
+    with what they confirmed; the author picks mine/theirs only where both changed an
+    item; removals still referenced are kept; the result is validated, saved as a
+    "before merging" version first and applied as one undo step. Each round needs a fresh
+    copy. No server and no live co-editing.
+
 ## Requirements added by Evactis
 
 - **Insta360 originals drop straight into Studio** (Evactis, 2026-10-15): `.insp` photos
