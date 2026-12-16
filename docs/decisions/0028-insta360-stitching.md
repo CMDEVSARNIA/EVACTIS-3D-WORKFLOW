@@ -18,22 +18,42 @@ without the calibration would need a per-camera calibration session by Evactis.
   from `telemetry-parser`.
 - **Seam**: our own work. Near the seam, the distance at which the two lenses agree is
   measured per direction (180 directions, 40 candidate distances, smoothed by a weighted
-  median); parallax is corrected with it within 4° of the seam and faded out by 12°;
-  the lenses are matched in brightness there and feathered over 4°.
+  median); parallax is corrected with it across the blended seam (2° either side) and
+  faded out by 8°; the lenses are matched in brightness there and feathered over 4°.
 - **Not used**: an open-source project (`insta360-stitch`) that says it ports the
   internals of Insta360's own desktop application. None of its code, constants or
   structure was read into this implementation.
 
 **Validation.** Four real X5 photos from a public research dataset (CrossRow, on the EIDF data
 catalogue entry: CC BY 4.0), each with the dataset's own Insta360 Studio export, were
-stitched and compared at 2976 px wide. Mean luminance difference: 3.6, 7.6, 7.2 and 4.9
-levels (of 255) away from the poles, and 3.0–6.4 in the band along the seam. The
-heading matches within 0.7°. The remaining difference is mostly Insta360's own colour
-processing, not geometry (local displacement is about 1 px). A 12K photo stitches in about 3 s and
-imports in about 10 s on 4 cores. The sample photos are **not** in the repository: they
-contain GPS positions, and the comparison test (`rig::tests::matches_insta360_exports`)
-runs by hand on a folder given by `EVX_INSP_SAMPLES`. The repository holds only a tiny
-X5 metadata fixture under the MIT licence (`crates/evx-media/tests/fixtures/insta360/`).
+stitched and compared at 2976 px wide, away from the poles.
+- **Colour is not where the two differ.** Per-channel tone curves from Studio's result to
+  Insta360's are the identity, brightness against the angle from each lens matches within
+  1.5 % (no vignetting step), and the fine detail has the same strength (no extra
+  sharpening or denoising). Insta360 Studio does not visibly re-grade these photos, so
+  there is no colour processing to reproduce.
+- **Insta360's output frame is turned slightly from ours**: 0.70° in heading and 0.25° in
+  pitch, the same on all four shots. No combination of the two lenses' calibration
+  values gives this turn (it probably comes from another part of the camera's metadata,
+  such as how its motion sensor is mounted). **Not adopted**: all four samples come from
+  one camera unit, so a constant fitted to them could be wrong for any other X5, and a
+  turn this small is invisible (heading is set by the author as the scene's north and
+  start view anyway). The comparison finds and removes the turn before measuring.
+- **Seam handover**: with the turn removed, the two agree to about 0.2 px everywhere
+  except 2–10° beside the seam, where the parallax correction was faded out between 4°
+  and 12° (up to 2 px of drift). Fading from 2° to 8° instead was chosen on two shots
+  and confirmed on the other two (error in that band 7.2 → 4.3 and 6.2 → 3.3 levels).
+- **Result** (mean luminance difference of 255 levels): 0.8, 2.4, 2.2 and 1.7 over the
+  picture; 0.7–1.9 away from the seam, about what two separately resampled JPEGs of
+  the same picture agree to; 1.8–5.4 along the seam itself, where the remaining
+  difference is in how near objects are joined. A visual check of the seam shows no
+  kink or ghosting in either.
+
+A 12K photo stitches in about 3 s and imports in about 10 s on 4 cores. The sample
+photos are **not** in the repository: they contain GPS positions, and the comparison test
+(`rig::tests::matches_insta360_exports`) runs by hand on a folder given by
+`EVX_INSP_SAMPLES`. The repository holds only a tiny X5 metadata fixture under the MIT
+licence (`crates/evx-media/tests/fixtures/insta360/`).
 
 **Consequences.**
 - `.insp` imports as a normal panorama (previews and tiles from the stitched picture).

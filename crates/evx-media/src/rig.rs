@@ -12,8 +12,8 @@
 //! The two lenses sit about 32 mm apart, so near objects do not line up at the seam
 //! if both lenses are treated as one point. Studio measures, around the seam, the
 //! distance at which the two lenses agree best (both see a 20° band there), smooths it
-//! and corrects the parallax with it near the seam, fading the correction out within
-//! 12° so the rest of each lens is drawn as the camera saw it. The lenses are matched
+//! and corrects the parallax with it across the blended seam (2° either side), fading the
+//! correction out by 8° so the rest of each lens is drawn as the camera saw it. The lenses are matched
 //! in brightness from that band and feathered over 4°.
 //!
 //! Checked against Insta360 Studio's own exports of real X5 shots (test
@@ -32,9 +32,10 @@ type Mat3 = [[f64; 3]; 3];
 const MAX_ANGLE_DEG: f64 = 100.0;
 /// Feathered seam width (degrees of difference between the two lenses' angles).
 const BLEND_DEG: f64 = 4.0;
-/// Parallax correction applies fully within this many degrees of the seam and fades out
-/// by the second.
-const PARALLAX_FADE_DEG: (f64, f64) = (4.0, 12.0);
+/// Parallax correction applies fully within this many degrees of the seam (the blended
+/// band) and fades out by the second. A short fade follows Insta360 Studio's exports
+/// best: 4-12° left up to 2 px (at 2976 px wide) of drift beside the seam (ADR 0028).
+const PARALLAX_FADE_DEG: (f64, f64) = (2.0, 8.0);
 /// Seam measurement: angle bins around the seam, the band either side of it, and the
 /// inverse distances tried (0 = infinitely far, up to 1 / 0.25 m).
 const SEAM_BINS: usize = 180;
@@ -705,34 +706,82 @@ mod tests {
                 image::imageops::resize(i, w, w / 2, image::imageops::FilterType::Triangle)
             };
             let (a, b) = (small(&out), small(&image::open(&export).unwrap().to_rgb8()));
-            let luma =
-                |c: [u8; 3]| 0.2126 * c[0] as f64 + 0.7152 * c[1] as f64 + 0.0722 * c[2] as f64;
-            // Best small heading offset, then the error away from the poles.
-            let err = |shift: i64| {
-                let (mut s, mut n) = (0.0, 0.0);
-                for y in (w / 12..w / 2 * 5 / 6).step_by(2) {
-                    for x in (0..w).step_by(2) {
-                        let xs = (x as i64 + shift).rem_euclid(w as i64) as u32;
-                        s += (luma(a.get_pixel(xs, y).0) - luma(b.get_pixel(x, y).0)).abs();
-                        n += 1.0;
+            let luma = |c: [f64; 3]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            let ours: Vec<(Vec3, f64, f64)> = (w / 12..w / 2 * 5 / 6)
+                .step_by(2)
+                .flat_map(|y| (0..w).step_by(2).map(move |x| (x, y)))
+                .map(|(x, y)| {
+                    let p = out_dir(x as f64, y as f64, w as f64, (w / 2) as f64);
+                    let off = (dot(p, rig.axis).clamp(-1.0, 1.0).acos().to_degrees() - 90.0).abs();
+                    (p, luma(a.get_pixel(x, y).0.map(f64::from)), off)
+                })
+                .collect();
+            // Insta360's output frame differs from ours by a small fixed turn (a convention,
+            // not stitching): find it, then compare. Errors by distance from the seam.
+            let compare = |ang: [f64; 3], every: usize| {
+                let r = mul(
+                    &mul(&rot_y(ang[0].to_radians()), &rot_x(ang[1].to_radians())),
+                    &rot_z(ang[2].to_radians()),
+                );
+                let mut sums = [(0.0f64, 0.0f64); 4];
+                for (p, l, off) in ours.iter().step_by(every) {
+                    let q = apply(&r, *p);
+                    let yaw = q[0].atan2(q[2]).rem_euclid(std::f64::consts::TAU);
+                    let col = yaw / std::f64::consts::TAU * w as f64;
+                    let row = (std::f64::consts::FRAC_PI_2 + q[1].clamp(-1.0, 1.0).asin())
+                        / std::f64::consts::PI
+                        * (w / 2) as f64;
+                    let Some(c) = crate::stitch::sample(&b, col, row) else {
+                        continue;
+                    };
+                    let e = (l - luma(c)).abs();
+                    let zone = if *off < 2.0 {
+                        1
+                    } else if *off < 12.0 {
+                        2
+                    } else {
+                        3
+                    };
+                    for z in [0, zone] {
+                        sums[z].0 += e;
+                        sums[z].1 += 1.0;
                     }
                 }
-                s / n
+                sums.map(|(s, n)| s / n.max(1.0))
             };
-            let (shift, mae) = (-20..=20)
-                .map(|s| (s, err(s)))
-                .fold((0, f64::INFINITY), |b, x| if x.1 < b.1 { x } else { b });
+            let mut ang = [0.0; 3];
+            let mut best = compare(ang, 5)[0];
+            for step in [0.4, 0.1, 0.025] {
+                let mut improved = true;
+                while improved {
+                    improved = false;
+                    for k in 0..3 {
+                        for d in [-step, step] {
+                            let mut t = ang;
+                            t[k] += d;
+                            let e = compare(t, 5)[0];
+                            if e < best {
+                                (best, ang, improved) = (e, t, true);
+                            }
+                        }
+                    }
+                }
+            }
+            let [mae, at_seam, handover, rest] = compare(ang, 1);
             println!(
-                "{}: {}x{} in {secs:.1}s, seam ~{:.2} m, gains {:.3}/{:.3}, heading offset {:.2}°, mean difference {mae:.2} levels",
+                "{}: {}x{} in {secs:.1}s, seam ~{:.2} m, gains {:.3}/{:.3}, frame turn yaw {:.2}° pitch {:.2}° roll {:.2}°, \
+                 mean difference {mae:.2} levels (seam {at_seam:.2}, 2-12° from it {handover:.2}, elsewhere {rest:.2})",
                 p.file_name().unwrap().to_string_lossy(),
                 out.width(),
                 out.height(),
                 seam.median_distance(),
                 seam.gains[0],
                 seam.gains[1],
-                shift as f64 / w as f64 * 360.0
+                ang[0],
+                ang[1],
+                ang[2],
             );
-            assert!(mae < 8.0);
+            assert!(mae < 4.0 && at_seam < 8.0 && handover < 8.0);
             checked += 1;
         }
         assert!(checked > 0, "no .insp files with exports found");

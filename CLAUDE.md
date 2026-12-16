@@ -551,6 +551,9 @@ makes network calls at runtime.
     clean sources only (permissively licensed format readers, the published Mei lens
     model, our own seam); never code or constants from projects that port Insta360's
     software. No horizon levelling (Insta360 Studio's exports were not levelled either).
+    Colour is left as the camera wrote it: Insta360 Studio's exports were not re-graded.
+    Insta360's output frame is turned 0.70°/0.25° from ours on the one sample camera;
+    not copied (it cannot be derived from the calibration and may differ per unit).
     The original stays in the project; the library notes that Studio stitched it. Lens
     guards and cropped sensor modes import with an extra "not verified" note. Videos
     (`.insv`) and other calibration versions still need an export from Insta360 Studio.
