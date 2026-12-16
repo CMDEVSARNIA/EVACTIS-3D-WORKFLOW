@@ -3,7 +3,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssetRecord, FileDrop, ImportEvent, MediaTools, ProjectInfo } from './api.ts';
 import { App } from './App.tsx';
-import { describeError, formatBytes, newProjectManifest, projectId } from './format.ts';
+import {
+  describeError,
+  describeWarning,
+  formatBytes,
+  newProjectManifest,
+  projectId,
+} from './format.ts';
 import { STRINGS } from './i18n.ts';
 import { Library } from './Library.tsx';
 
@@ -268,5 +274,13 @@ describe('formatting helpers', () => {
     expect(describeError(en, { code: 'read-source', message: 'Access is denied.' })).toBe(
       'The original file could not be read: Access is denied.',
     );
+  });
+
+  it("shows the stitching notes in the reader's language", () => {
+    expect(describeWarning(STRINGS.fr, 'stitched: Insta360 X5', 'fr')).toBe(
+      STRINGS.fr.stitchedBy('Insta360 X5'),
+    );
+    expect(describeWarning(en, 'stitch-unverified-mode', 'en')).toBe(en.stitchUnverified);
+    expect(describeWarning(en, 'low-resolution: 4000 px wide', 'en')).toContain('4,000');
   });
 });

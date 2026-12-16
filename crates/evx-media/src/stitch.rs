@@ -1,6 +1,7 @@
-//! Dual-fisheye stitching for 360° camera originals (Insta360 `.insp` photos): two
-//! back-to-back circular fisheye images become one equirectangular panorama, which the
-//! usual import pipeline then tiles. Photos only (Evactis, 2026-11-23); no network code.
+//! Dual-fisheye stitching with a simple lens description: two back-to-back circular
+//! fisheye images become one equirectangular panorama. For cameras whose originals carry
+//! no calibration. Insta360 `.insp` photos carry their factory calibration and are
+//! stitched by `rig.rs` instead (ADR 0028). No network code.
 //!
 //! Each lens is described by where its circle sits on the sensor image, its field of
 //! view, an equidistant projection with optional radial distortion terms, and where it
@@ -117,7 +118,7 @@ fn scale(a: Vec3, s: f64) -> Vec3 {
 }
 
 /// Bilinear sample of the source image; None outside it.
-fn sample(img: &RgbImage, x: f64, y: f64) -> Option<[f64; 3]> {
+pub(crate) fn sample(img: &RgbImage, x: f64, y: f64) -> Option<[f64; 3]> {
     let (x, y) = (x - 0.5, y - 0.5);
     if x < 0.0 || y < 0.0 || x > (img.width() - 1) as f64 || y > (img.height() - 1) as f64 {
         return None;

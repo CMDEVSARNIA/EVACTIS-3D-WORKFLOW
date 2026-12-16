@@ -58,7 +58,7 @@ makes network calls at runtime.
 | `packages/demo-facility` | Seeded demo facility: procedural panoramas + tiles + validated environment (`pnpm build` renders it); Phase 6 media (HDR office, alarm, photos, PDF; WebM videos from `scripts/video.ts`). |
 | `packages/showcase` | Fictional showcase facility for sales and the website (ADR 0025): furnished L-shaped building from its own ray tracer, routes, equipment, fire safety plan PDF; `render` → `dist/`, `website` → intranet bundle in `target/showcase-website/` (`docs/showcase.md`). |
 | `packages/desktop-bridge` | UI side of the desktop shell (app info, smoke-test report, network watch). |
-| `crates/evx-media` | Studio media pipeline: validation, EXIF, cube tiling, previews, HDR, stereo, video via LGPL FFmpeg, GLB/splat checks. No network code. |
+| `crates/evx-media` | Studio media pipeline: validation, EXIF, cube tiling, previews, HDR, stereo, video via LGPL FFmpeg, GLB/splat checks, Insta360 X5 `.insp` stitching (`insp.rs`, `rig.rs`). No network code. |
 | `crates/evx-package` | Desktop Viewer's `.evx` reader: stored-ZIP reader, manifest checks, full verification, Argon2id + AES-GCM. |
 | `crates/evx-core` | UI-free Rust core (identity, launch args, navigation guard, project location, smoke report). |
 | `crates/evx-desktop` | Tauri shell shared by both apps (window, offline navigation guard, commands). |
@@ -547,6 +547,15 @@ makes network calls at runtime.
     "before merging" version first and applied as one undo step. Each round needs a fresh
     copy. No server and no live co-editing.
 
+96. **Insta360 X5 photos are stitched from the camera's own calibration** (ADR 0028):
+    clean sources only (permissively licensed format readers, the published Mei lens
+    model, our own seam); never code or constants from projects that port Insta360's
+    software. No horizon levelling (Insta360 Studio's exports were not levelled either).
+    The original stays in the project; the library notes that Studio stitched it. Lens
+    guards and cropped sensor modes import with an extra "not verified" note. Videos
+    (`.insv`) and other calibration versions still need an export from Insta360 Studio.
+    Validated against public CC BY 4.0 samples that are never committed (they carry GPS).
+
 ## Requirements added by Evactis
 
 - **Insta360 originals drop straight into Studio** (Evactis, 2026-10-15): `.insp` photos
@@ -554,12 +563,12 @@ makes network calls at runtime.
   needs dual-fisheye stitching. Camera: **Insta360 X5**. **Photos only** (`.insp`;
   Evactis, 2026-11-23: videos are not needed), so the plan is our own stitcher, not
   Insta360's kit (whose offline use, redistribution and admin-rights terms are unknown).
-  Done: the stitching engine (`crates/evx-media/src/stitch.rs`: lens model with
-  distortion and roll, exposure matching, feathered seam; 12K in ~3 s on 4 cores, tested
-  on synthetic dual-fisheye shots). Blocked on: X5 sample originals + matching Insta360
-  exports (non-sensitive location) to read the `.insp` layout and lens calibration and
-  to compare results. Until then, originals get a clear EN/FR message instead of
-  "unsupported".
+  **Done (2026-12-16, ADR 0028)**: `.insp` imports as a panorama. Studio reads the
+  camera's factory calibration from the file (`insp.rs`) and stitches with a Mei lens
+  model and a depth-aware seam (`rig.rs`), built from clean sources only (published
+  format readers, the published lens model, our own seam). Checked against Insta360
+  Studio's exports of 4 public X5 sample shots (not committed). `.insv` videos keep the
+  export message.
 
 ## Future work (out of scope for now)
 

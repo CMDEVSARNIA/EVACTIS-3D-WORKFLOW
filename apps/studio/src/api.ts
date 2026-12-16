@@ -34,6 +34,7 @@ export type Stage =
   | 'copying'
   | 'decoding'
   | 'previews'
+  | 'stitching'
   | 'tiling'
   | 'transcoding'
   | 'finishing';

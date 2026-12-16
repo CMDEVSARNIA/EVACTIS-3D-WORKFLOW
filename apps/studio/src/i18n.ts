@@ -71,6 +71,7 @@ export const STRINGS = {
       copying: 'Copying into the project',
       decoding: 'Decoding',
       previews: 'Making previews',
+      stitching: 'Stitching the two lenses',
       tiling: 'Making tiles',
       transcoding: 'Converting video',
       finishing: 'Finishing',
@@ -94,7 +95,7 @@ export const STRINGS = {
       cancelled: 'Cancelled.',
       duplicate: 'Already in the library.',
       unstitched:
-        'This is an original Insta360 file and is not stitched yet. In Insta360 Studio, export it as an equirectangular JPG (photo) or MP4 (video), then import that file. Direct import of Insta360 originals is planned.',
+        'Studio stitches Insta360 X5 photos (.insp), but not this file: it is a video (.insv), or it comes from a camera or mode Studio cannot stitch yet. In Insta360 Studio, export it as an equirectangular JPG (photo) or MP4 (video), then import that file.',
       'read-source': 'The original file could not be read: ',
       locked:
         'Windows kept the new files busy, so the import could not be finished. This usually comes from an antivirus scan or a sync app such as OneDrive. Import it again; if it keeps happening, keep the project in a folder that is not synced (not OneDrive) and check Windows Security › Ransomware protection.',
@@ -115,6 +116,10 @@ export const STRINGS = {
     originalFile: 'Original file',
     warnings: 'Notes',
     lowResolution: (w: string) => `Low resolution (${w} px wide); 6000 px or more is recommended.`,
+    stitchedBy: (camera: string) =>
+      `Stitched by Studio from the ${camera} original. Where the two lenses meet (at the sides of the camera), check objects closer than about 1 m.`,
+    stitchUnverified:
+      'Taken with a lens guard or a cropped sensor mode, which Studio’s stitching has not been checked against. Check the seam at the sides of the camera; if it is visible, export the photo from Insta360 Studio instead.',
     remove: 'Remove from library',
     removeConfirm:
       'Remove this item and its generated files from the project? The original file elsewhere on this computer is not touched.',
@@ -195,6 +200,7 @@ export const STRINGS = {
       copying: 'Copie dans le projet',
       decoding: 'Décodage',
       previews: 'Création des aperçus',
+      stitching: 'Assemblage des deux objectifs',
       tiling: 'Création des tuiles',
       transcoding: 'Conversion de la vidéo',
       finishing: 'Finalisation',
@@ -218,7 +224,7 @@ export const STRINGS = {
       cancelled: 'Annulé.',
       duplicate: 'Déjà dans la médiathèque.',
       unstitched:
-        'Ceci est un fichier Insta360 d’origine, pas encore assemblé. Dans Insta360 Studio, exportez-le en JPG (photo) ou MP4 (vidéo) équirectangulaire, puis importez ce fichier. L’importation directe des fichiers Insta360 d’origine est prévue.',
+        'Studio assemble les photos Insta360 X5 (.insp), mais pas ce fichier : c’est une vidéo (.insv), ou il vient d’une caméra ou d’un mode que Studio ne sait pas encore assembler. Dans Insta360 Studio, exportez-le en JPG (photo) ou MP4 (vidéo) équirectangulaire, puis importez ce fichier.',
       'read-source': 'Impossible de lire le fichier d’origine : ',
       locked:
         'Windows a gardé les nouveaux fichiers occupés, et l’importation n’a pas pu se terminer. Cela vient souvent d’une analyse antivirus ou d’une application de synchronisation comme OneDrive. Importez-le de nouveau; si le problème se répète, gardez le projet dans un dossier non synchronisé (pas OneDrive) et vérifiez Sécurité Windows › Protection contre les ransomwares.',
@@ -240,6 +246,10 @@ export const STRINGS = {
     warnings: 'Remarques',
     lowResolution: (w: string) =>
       `Basse résolution (${w} px de large) ; 6000 px ou plus est recommandé.`,
+    stitchedBy: (camera: string) =>
+      `Assemblée par Studio à partir de l’original ${camera}. Là où les deux objectifs se rejoignent (sur les côtés de la caméra), vérifiez les objets à moins d’environ 1 m.`,
+    stitchUnverified:
+      'Prise avec une protection d’objectif ou un mode de capteur recadré, avec lesquels l’assemblage de Studio n’a pas été vérifié. Vérifiez la jonction sur les côtés de la caméra; si elle se voit, exportez plutôt la photo depuis Insta360 Studio.',
     remove: 'Retirer de la médiathèque',
     removeConfirm:
       'Retirer cet élément et ses fichiers générés du projet ? Le fichier d’origine ailleurs sur cet ordinateur n’est pas modifié.',

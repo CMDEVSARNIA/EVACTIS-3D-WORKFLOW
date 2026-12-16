@@ -89,6 +89,7 @@ It calls Anthropic's API by design and is never installed into or shipped with a
 | Source | Licence | Notes |
 | --- | --- | --- |
 | `packaging/windows/upstream/` — `installer.nsi`, `main.wxs` from tauri-bundler 2.10.2 | Apache-2.0 OR MIT | Modified copies generated into `apps/*/src-tauri/windows/`. |
+| `crates/evx-media/tests/fixtures/insta360/x5_indexed.insv` — X5 metadata test file from insta360py (© 2026 ReignBock) | MIT | Test only, never shipped; licence and provenance in the folder's `README.md` (ADR 0028). |
 
 ## Reference artwork
 

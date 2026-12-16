@@ -46,6 +46,13 @@ pub enum Probe {
     },
     /// A PDF document.
     Document,
+    /// A camera original holding two fisheye images and the camera's lens calibration
+    /// (Insta360 `.insp`); stitched on import into a `width` × `height` panorama.
+    DualFisheye {
+        width: u32,
+        height: u32,
+        model: String,
+    },
 }
 
 /// Largest sound or document accepted (an hour of uncompressed stereo is ~600 MB).
@@ -184,12 +191,14 @@ pub fn probe(path: &Path) -> Result<Probe> {
         "mp4" | "mov" | "m4v" | "mkv" | "webm" => Ok(Probe::Video),
         "glb" => Ok(Probe::Glb),
         "ply" | "splat" | "ksplat" | "spz" => Ok(Probe::Splat { format: e }),
-        // Insta360 originals hold the two unstitched fisheye images. Direct import is an
-        // Evactis requirement (CLAUDE.md); until stitching exists, say what to do instead.
-        "insp" | "insv" => Err(MediaError::Unstitched(format!(
-            "this is an original Insta360 file (.{e}) and is not stitched yet: export it from \
-             Insta360 Studio as an equirectangular JPG or MP4, then import that file"
-        ))),
+        // Insta360 photo originals hold the two fisheye images and the lens calibration;
+        // Studio stitches them (ADR 0028). Video originals still need an export.
+        "insp" => probe_insp(path),
+        "insv" => Err(MediaError::Unstitched(
+            "this is an original Insta360 video (.insv); Studio stitches Insta360 photos only: \
+             export it from Insta360 Studio as an equirectangular MP4, then import that file"
+                .into(),
+        )),
         "" => Err(MediaError::Invalid("the file has no extension".into())),
         other => Err(MediaError::Invalid(format!(
             ".{other} files are not supported"
@@ -219,6 +228,25 @@ fn probe_image(path: &Path, e: &str) -> Result<Probe> {
         layout,
         hdr: e == "hdr",
         format: format!("{format:?}").to_lowercase(),
+    })
+}
+
+/// An Insta360 photo original: the camera's calibration and two square lenses side by side.
+fn probe_insp(path: &Path) -> Result<Probe> {
+    let cal = crate::insp::read_calibration(path)?;
+    let (width, height) = ImageReader::open(path)?
+        .with_guessed_format()?
+        .into_dimensions()
+        .map_err(|_| crate::insp::unsupported("the picture inside cannot be read"))?;
+    if width != 2 * height || width > MAX_PANORAMA_WIDTH {
+        return Err(crate::insp::unsupported(&format!(
+            "its picture is {width}×{height}, not two square lenses side by side"
+        )));
+    }
+    Ok(Probe::DualFisheye {
+        width,
+        height,
+        model: cal.model,
     })
 }
 

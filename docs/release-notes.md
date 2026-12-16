@@ -22,6 +22,8 @@ anywhere.
   3D models (GLB) and Gaussian splats; everything is checked and prepared on the computer.
 - Build the tour: scenes, links and information points, floors with scaled plans, link
   suggestions you accept one by one; undo/redo, automatic saving and local versions.
+- Insta360 X5 photos (`.insp`) import straight from the camera: Studio stitches the two
+  lenses with the camera's own calibration.
 - Split the work between two people: copy the project for a colleague, then merge
   their copy back; their changes merge on their own and you choose only where you both
   changed the same item.
@@ -65,8 +67,8 @@ anywhere.
   start at boot on its own (`install-task`).
 
 **Known limitations**
-- Insta360 originals (`.insp`, `.insv`) must be exported as stitched images or videos
-  first; direct import is planned.
+- Insta360 X5 photos (`.insp`) are stitched by Studio; Insta360 videos (`.insv`) and
+  other Insta360 cameras' photos must be exported from Insta360 Studio first.
 - Floor plans are images (PNG, JPG, TIFF); export PDF or CAD plans to an image first.
 - Packages are limited to 4 GB and 65,535 files.
 - From a folder or single file opened in a browser, VR is not offered and videos load
@@ -97,6 +99,8 @@ n’est jamais transmis.
 - Construction de la visite : scènes, liens et points d’information, étages avec plans à
   l’échelle, liens suggérés que vous acceptez un à un; annuler/rétablir, enregistrement
   automatique et versions locales.
+- Les photos Insta360 X5 (`.insp`) s’importent directement depuis la caméra : Studio
+  assemble les deux objectifs avec l’étalonnage de la caméra.
 - Partage du travail entre deux personnes : copiez le projet pour un collègue, puis
   fusionnez sa copie; ses changements se fusionnent d’eux-mêmes et vous ne choisissez que
   là où vous avez tous deux modifié le même élément.
@@ -148,8 +152,8 @@ n’est jamais transmis.
   seul avec l’ordinateur (`install-task`).
 
 **Limites connues**
-- Les originaux Insta360 (`.insp`, `.insv`) doivent d’abord être exportés en images ou
-  vidéos assemblées; l’importation directe est prévue.
+- Studio assemble les photos Insta360 X5 (`.insp`); les vidéos Insta360 (`.insv`) et les
+  photos des autres caméras Insta360 doivent d’abord être exportées depuis Insta360 Studio.
 - Les plans d’étage sont des images (PNG, JPG, TIFF); exportez d’abord les plans PDF ou
   DAO en image.
 - Les paquets sont limités à 4 Go et 65 535 fichiers.

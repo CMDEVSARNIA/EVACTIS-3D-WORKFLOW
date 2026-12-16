@@ -19,7 +19,10 @@ Studio makes no network requests.
 2. **Media**: import panoramas (equirectangular, up to 12K and beyond), 360° videos,
    floor plans (PNG/JPG/TIFF), photos, sounds, PDFs, GLB models and splats, by **Import media…**
    or drag and drop. Studio tiles and checks each file; progress and errors show in the
-   library. (Insta360 originals are not yet supported: export stitched images first.)
+   library. Insta360 X5 photos (`.insp`) can be imported as they come off the camera:
+   Studio stitches the two lenses using the camera's own calibration. Check close
+   objects at the sides of the camera, where the lenses meet. Insta360 videos (`.insv`)
+   still need an export to an equirectangular MP4 from Insta360 Studio first.
 3. **Tour**: add scenes from the library, set each scene's start view and north, and add
    **link** and **information** hotspots by clicking the preview, or with the keyboard:
    turn the view with the arrow keys, then **Place at the centre of the view**. Drag a
@@ -115,8 +118,11 @@ ne sont jamais téléversés et Studio ne fait aucune requête réseau.
 2. **Médias** : importez panoramas (équirectangulaires, 12K et plus), vidéos 360°, plans
    (PNG/JPG/TIFF), photos, sons, PDF, modèles GLB et splats, par **Importer des médias…** ou par
    glisser-déposer. Studio découpe et vérifie chaque fichier; la progression et les
-   erreurs s’affichent dans la bibliothèque. (Les originaux Insta360 ne sont pas encore
-   pris en charge : exportez d’abord des images assemblées.)
+   erreurs s’affichent dans la bibliothèque. Les photos Insta360 X5 (`.insp`) s’importent
+   telles qu’elles sortent de la caméra : Studio assemble les deux objectifs à l’aide de
+   l’étalonnage de la caméra. Vérifiez les objets proches sur les côtés de la caméra, là où
+   les objectifs se rejoignent. Les vidéos Insta360 (`.insv`) doivent encore être exportées
+   en MP4 équirectangulaire depuis Insta360 Studio.
 3. **Visite** : ajoutez des scènes depuis la bibliothèque, réglez la vue de départ et le
    nord de chaque scène, et ajoutez des points d’intérêt **lien** et **information** en
    cliquant dans l’aperçu, ou au clavier : tournez la vue avec les flèches, puis

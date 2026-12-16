@@ -166,6 +166,7 @@ fn imports_a_panorama_with_tiles_previews_and_exif() {
         (Some(4096), Some(2048), Some(ImageLayout::Mono))
     );
     assert_eq!(rec.capture.capture_date.as_deref(), Some("2026-09-30"));
+    assert_eq!(rec.capture.capture_time.as_deref(), Some("14:05:11"));
     assert_eq!(rec.capture.camera.as_deref(), Some("Insta360 X4"));
     let gps = rec.capture.gps.unwrap();
     assert!(
@@ -251,7 +252,7 @@ fn rejects_non_panoramas_and_leaves_nothing_behind() {
 }
 
 #[test]
-fn insta360_originals_explain_the_export_step() {
+fn insta360_originals_without_a_calibration_explain_the_export_step() {
     let f = fixture();
     for name in [
         "IMG_20261015_101500_00_001.insp",
@@ -264,6 +265,93 @@ fn insta360_originals_explain_the_export_step() {
         assert!(err.to_string().contains("Insta360 Studio"), "{err}");
     }
     assert!(media_entries(&f.root).is_empty());
+}
+
+/// The metadata trailer of a real X5 recording (MIT fixture, see its README).
+fn x5_trailer() -> Vec<u8> {
+    let file = std::fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/insta360/x5_indexed.insv"),
+    )
+    .unwrap();
+    let size = u32::from_le_bytes(file[file.len() - 40..file.len() - 36].try_into().unwrap());
+    file[file.len() - size as usize..].to_vec()
+}
+
+#[test]
+fn insta360_photos_are_stitched_on_import() {
+    let f = fixture();
+    // What an X5 with this calibration records of a known scene, at 1024 × 512.
+    let trailer = x5_trailer();
+    let cal = evx_media::insp::parse_trailer(&trailer).unwrap();
+    let rig = evx_media::rig::Rig::from_calibration(&cal, 1024, 512).unwrap();
+    let scene = RgbImage::from_fn(1024, 512, |x, y| {
+        let v = |a: f64| (128.0 + 100.0 * a.sin()) as u8;
+        let (yaw, pitch) = (
+            x as f64 / 1024.0 * std::f64::consts::TAU,
+            y as f64 / 512.0 * 3.2,
+        );
+        Rgb([v(3.0 * yaw), v(5.0 * pitch), v(2.0 * yaw + 3.0 * pitch)])
+    });
+    let shot = RgbImage::from_fn(1024, 512, |x, y| {
+        let lens = &rig.lenses[(x / 512) as usize];
+        match lens.unproject(x as f64, y as f64) {
+            Some(p) => {
+                let yaw = p[0].atan2(p[2]).rem_euclid(std::f64::consts::TAU);
+                let row = (std::f64::consts::FRAC_PI_2 + p[1].clamp(-1.0, 1.0).asin())
+                    / std::f64::consts::PI
+                    * 512.0;
+                *scene.get_pixel(
+                    ((yaw / std::f64::consts::TAU * 1024.0) as u32).min(1023),
+                    (row as u32).min(511),
+                )
+            }
+            None => Rgb([0, 0, 0]),
+        }
+    });
+    let src = f.inbox.join("IMG_20261015_101500_00_001.insp");
+    write_jpeg_with_exif(&shot, &src);
+    let mut bytes = std::fs::read(&src).unwrap();
+    bytes.extend(&trailer);
+    std::fs::write(&src, bytes).unwrap();
+
+    let (rec, stages) = run(&f, &src, &ImportOptions::default());
+    let rec = rec.unwrap();
+    assert_eq!(rec.kind, AssetKind::Panorama);
+    assert_eq!((rec.width, rec.height), (Some(1024), Some(512)));
+    assert_eq!(rec.source, library::rel(&rec.id, "source.insp"));
+    assert!(rec.tiles.is_some());
+    assert_eq!(rec.capture.camera.as_deref(), Some("Insta360 X4"));
+    assert!(
+        rec.warnings.contains(&"stitched: Insta360 X5".to_string()),
+        "{:?}",
+        rec.warnings
+    );
+    // This recording's sensor window is cropped, a mode the samples did not cover.
+    assert!(rec.warnings.contains(&"stitch-unverified-mode".to_string()));
+    assert!(stages.iter().any(|p| p.stage == Stage::Stitching));
+    // The preview is the scene again (away from the poles).
+    let preview = image::open(f.root.join(rec.preview.unwrap()))
+        .unwrap()
+        .to_rgb8();
+    let small = image::imageops::resize(
+        &scene,
+        preview.width(),
+        preview.height(),
+        image::imageops::FilterType::Triangle,
+    );
+    let (w, h) = preview.dimensions();
+    let (mut err, mut n) = (0.0, 0.0);
+    for y in h / 6..h * 5 / 6 {
+        for x in 0..w {
+            let (a, b) = (preview.get_pixel(x, y).0, small.get_pixel(x, y).0);
+            err += (0..3)
+                .map(|k| (a[k] as f64 - b[k] as f64).abs())
+                .sum::<f64>()
+                / 3.0;
+            n += 1.0;
+        }
+    }
+    assert!(err / n < 6.0, "mean difference {}", err / n);
 }
 
 #[test]

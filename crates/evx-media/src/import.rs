@@ -6,9 +6,11 @@
 use crate::error::{MediaError, Result};
 use crate::exif::{self, CaptureInfo};
 use crate::fsutil;
+use crate::insp;
 use crate::library::{self, AssetKind, AssetRecord, RECORD_VERSION};
 use crate::model;
 use crate::probe::{self, ImageLayout, Probe, RECOMMENDED_MIN_WIDTH};
+use crate::rig;
 use crate::tiles::{self, TileJob};
 use crate::video::Ffmpeg;
 use image::{imageops::FilterType, DynamicImage, ImageReader, Limits, RgbImage};
@@ -28,6 +30,7 @@ pub enum Stage {
     Copying,
     Decoding,
     Previews,
+    Stitching,
     Tiling,
     Transcoding,
     Finishing,
@@ -275,6 +278,31 @@ pub fn import_file(
             }
             Probe::Audio { .. } => rec.kind = AssetKind::Audio,
             Probe::Document => rec.kind = AssetKind::Document,
+            Probe::DualFisheye {
+                width,
+                height,
+                model,
+            } => {
+                rec.width = Some(*width);
+                rec.height = Some(*height);
+                rec.layout = Some(ImageLayout::Mono);
+                rec.capture = exif::read(&source);
+                let cal = insp::read_calibration(&source)?;
+                rec.warnings.push(format!("stitched: {model}"));
+                let cropped = cal.crop.is_some_and(|c| {
+                    (c.src_w, c.src_h, c.dst_w, c.dst_h, c.crop_x, c.crop_y)
+                        != (c.src_w, c.src_w, c.src_w, c.src_w, 0, 0)
+                        || c.src_w as f64 != cal.lens_size
+                });
+                if cal.guard != 0 || cropped {
+                    // Lens guards and cropped sensor modes were not in the samples Studio's
+                    // stitching was checked against (ADR 0028).
+                    rec.warnings.push("stitch-unverified-mode".into());
+                }
+                stitched(
+                    &source, &cal, &staging, &id, opts, cancel, &report, &mut rec,
+                )?;
+            }
         }
         if cancel.load(Ordering::Relaxed) {
             return Err(MediaError::Cancelled);
@@ -481,6 +509,47 @@ fn panorama(
         })?;
         rec.tiles = Some(set);
     }
+    Ok(())
+}
+
+/// Stitches a camera original (two fisheye images) and makes previews and tiles from it.
+#[allow(clippy::too_many_arguments)]
+fn stitched(
+    source: &Path,
+    cal: &insp::Calibration,
+    staging: &Path,
+    id: &str,
+    opts: &ImportOptions,
+    cancel: &AtomicBool,
+    report: &(dyn Fn(Stage, u64, u64) + Sync),
+    rec: &mut AssetRecord,
+) -> Result<()> {
+    report(Stage::Decoding, 0, 1);
+    let src = decode(source)?.to_rgb8();
+    report(Stage::Decoding, 1, 1);
+    if cancel.load(Ordering::Relaxed) {
+        return Err(MediaError::Cancelled);
+    }
+    let rig = rig::Rig::from_calibration(cal, src.width(), src.height())?;
+    report(Stage::Stitching, 0, src.height() as u64 + 1);
+    let seam = rig::measure_seam(&src, &rig);
+    let pano = rig::stitch(&src, &rig, &seam, src.width(), cancel, &|d, t| {
+        report(Stage::Stitching, d + 1, t + 1)
+    })?;
+    drop(src);
+    report(Stage::Previews, 0, 1);
+    write_previews(&pano, staging, id, opts, rec)?;
+    report(Stage::Previews, 1, 1);
+    let set = tiles::generate(&TileJob {
+        image: &pano,
+        out_dir: &staging.join("tiles"),
+        base_path: library::rel(id, "tiles"),
+        tile_size: opts.tile_size,
+        quality: opts.jpeg_quality,
+        cancel,
+        progress: &|d, t| report(Stage::Tiling, d, t),
+    })?;
+    rec.tiles = Some(set);
     Ok(())
 }
 

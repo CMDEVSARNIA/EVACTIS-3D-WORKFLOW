@@ -400,7 +400,7 @@ fn media_remove(state: State<'_, Studio>, id: String) -> Result<(), CommandError
 
 const MEDIA_EXTENSIONS: &[&str] = &[
     "jpg", "jpeg", "png", "tif", "tiff", "hdr", "mp4", "mov", "m4v", "mkv", "webm", "glb", "ply", "splat", "ksplat", "spz",
-    // Insta360 originals: accepted by the picker so Studio can explain the export step.
+    // Insta360 originals: X5 photos are stitched; videos get the export step explained.
     "insp", "insv",
 ];
 

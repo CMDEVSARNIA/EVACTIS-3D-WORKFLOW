@@ -44,25 +44,33 @@ pub fn read(path: &Path) -> CaptureInfo {
         return CaptureInfo::default();
     };
     let field = |t: exif::Tag| data.get_field(t, exif::In::PRIMARY);
+    // ASCII fields as written: the first non-empty string (cameras pad with empty ones).
     let text = |t: exif::Tag| {
-        field(t).map(|f| {
-            f.display_value()
-                .to_string()
-                .trim_matches('"')
-                .trim()
-                .to_string()
+        field(t).and_then(|f| match &f.value {
+            exif::Value::Ascii(parts) => parts
+                .iter()
+                .map(|p| {
+                    String::from_utf8_lossy(p)
+                        .trim_matches(['\0', ' '])
+                        .to_string()
+                })
+                .find(|s| !s.is_empty()),
+            _ => None,
         })
     };
 
     let mut info = CaptureInfo::default();
     if let Some(dt) = text(exif::Tag::DateTimeOriginal).or_else(|| text(exif::Tag::DateTime)) {
-        // EXIF: "2026:09:30 14:05:11" (display_value renders "2026-09-30 14:05:11").
-        let norm = dt.replacen(':', "-", 2);
-        let mut parts = norm.split(' ');
-        let date = parts.next().unwrap_or("");
-        if date.len() == 10 && date.as_bytes()[4] == b'-' {
-            info.capture_date = Some(date.to_string());
-            info.capture_time = parts.next().map(str::to_string);
+        // EXIF: "2026:09:30 14:05:11" → date "2026-09-30", time "14:05:11".
+        let mut parts = dt.split(' ');
+        let date = parts.next().unwrap_or("").replace(':', "-");
+        let b = date.as_bytes();
+        if b.len() == 10 && b[4] == b'-' && b[7] == b'-' {
+            info.capture_date = Some(date);
+            info.capture_time = parts
+                .next()
+                .filter(|t| t.len() == 8 && t.as_bytes()[2] == b':')
+                .map(str::to_string);
         }
     }
     let lat = field(exif::Tag::GPSLatitude).and_then(|f| rational_deg(&f.value));

@@ -34,6 +34,9 @@ export function formatNumber(n: number, lang: Lang): string {
 export function describeWarning(t: Strings, warning: string, lang: Lang): string {
   const m = /^low-resolution: (\d+) px/.exec(warning);
   if (m) return t.lowResolution(formatNumber(Number(m[1]), lang));
+  const stitched = /^stitched: (.+)$/.exec(warning);
+  if (stitched) return t.stitchedBy(stitched[1]!);
+  if (warning === 'stitch-unverified-mode') return t.stitchUnverified;
   return warning;
 }
 
