@@ -34,9 +34,12 @@ signing ("completely offline"), and nothing secret in CI.
   trusts. `tools/release-kit.mjs` refuses a delivery kit whose installers or Site Server
   programs trust the test key.
 - **The private key** is made and kept offline by Evactis:
-  `node tools/package-key.mjs new` on the signing station writes a key file. The 32-byte
-  seed is sealed with a passphrase (Argon2id 64 MiB + AES-256-GCM, as in encrypted
-  packages), and the command prints the public entry for `release.json`. Keep the file on
+  Studio's **Create a signing key…** (Package dialog), or `node tools/package-key.mjs new`,
+  on the signing station writes a key file. The 32-byte seed is sealed with a passphrase
+  (Argon2id 64 MiB + AES-256-GCM, as in encrypted packages), and its public half is saved
+  beside it as `<name>.public.json`, which `node tools/package-key.mjs trust` adds to
+  `release.json`. Studio makes it so the station needs no Node.js or repository (added
+  2026-12-17). Keep the file on
   removable media with a backup, never on a networked PC or in the repository. Studio's
   Package dialog (and the Training tab's SCORM export) asks for the key file and its
   passphrase on every run. It reads the file's text, opens the key in memory for that

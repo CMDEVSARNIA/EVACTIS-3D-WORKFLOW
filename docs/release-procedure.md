@@ -22,10 +22,16 @@ delivers. Details live in the linked documents; this page is the checklist.*
       `.evx`, uninstall ([windows-installers.md](windows-installers.md#what-ci-proves-every-push)
       covers the rest of the installer QA matrix in CI).
 - [ ] Reference-PC checks done ([performance.md](performance.md#checked-by-hand-on-reference-pcs-evactis)).
-- [ ] Evactis's package signing key exists (once; ADR 0030): `node tools/package-key.mjs
-      new --label "Evactis package key <year>" --out <removable media>` at the signing
-      station, its public entry committed to `packages/package-format/keys/release.json`.
-      A release build refuses to start without it.
+- [ ] Evactis's package signing key exists (once; ADR 0030). At the signing station, in
+      Studio: **Package…** → **Create a signing key…**, saved to removable media (a
+      second copy on another drive; the passphrase written down apart from both). Or,
+      with the repository there: `node tools/package-key.mjs new --label "Evactis <year>"
+      --out <removable media>\evactis-package-key.evxkey`. Either way a
+      `<name>.public.json` is saved beside the key; on a development machine run
+      `node tools/package-key.mjs trust <that file>` and commit
+      `packages/package-format/keys/release.json`. A release build refuses to start
+      without it. (Studio from any build of this version can make the key; a release
+      Studio cannot exist before the key does.)
 - [ ] WebView2 pin reviewed: `packaging/windows/webview2-pin.json` is the file you mean to
       ship (move it with `get-webview2.ps1 -UpdatePin` before the release commit, not
       after; [windows-installers.md](windows-installers.md#the-pinned-webview2-installer-adr-0023)).

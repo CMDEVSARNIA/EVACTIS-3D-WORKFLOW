@@ -18,6 +18,8 @@ import {
   keyIdOf,
   KeyPassphraseError,
   openKeyFile,
+  parsePublicKeyFile,
+  publicKeyFile,
   seal,
   sha256Hex,
   SIGNATURE_PATH,
@@ -235,6 +237,22 @@ describe('signatures', () => {
     await expect(openKeyFile('{"format":"x"}', 'a long passphrase')).rejects.toThrow(
       /not a package signing key/,
     );
+  }, 30_000);
+
+  it('saves the public half as a file that is checked when read back', async () => {
+    const { trusted } = await createKeyFile('Evactis test', 'a long passphrase', LIGHT);
+    const text = publicKeyFile(trusted);
+    expect(text).not.toMatch(/sealed|kdf/);
+    expect(await parsePublicKeyFile(text)).toEqual(trusted);
+    // A bare release.json entry reads too.
+    expect(await parsePublicKeyFile(JSON.stringify(trusted))).toEqual(trusted);
+    const other = (await createKeyFile('x', 'a long passphrase', LIGHT)).trusted;
+    const swapped = text.replace(trusted.publicKey, other.publicKey);
+    await expect(parsePublicKeyFile(swapped)).rejects.toThrow(/not a package public key/);
+    await expect(parsePublicKeyFile('{"format":"evactis-3dworkflow-package-key"}')).rejects.toThrow(
+      /not a package public key/,
+    );
+    await expect(parsePublicKeyFile('not json')).rejects.toThrow(/not a package public key/);
   }, 30_000);
 });
 

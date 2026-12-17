@@ -69,6 +69,11 @@ Studio makes no network requests.
    it cannot be recovered), kiosk mode and the folder. Every package is signed: choose
    Evactis's package key file and type its passphrase (asked each time, never saved;
    ADR 0030). The dialog warns about unconfirmed safety items and large single files.
+   **Create a signing key…** (once, at the offline signing station) makes that key file:
+   a name, a passphrase typed twice (12 characters or more; it cannot be recovered) and
+   where to save it, ideally a USB drive. Studio saves `<name>.public.json` beside it;
+   give that file (nothing secret) to whoever builds the programs so they trust the key
+   (`node tools/package-key.mjs trust <file>`).
 
 **Undo/redo**: Ctrl+Z / Ctrl+Y. Studio saves automatically; **Versions** keeps snapshots
 (on open and every 10 minutes) you can restore.
@@ -173,7 +178,12 @@ ne sont jamais téléversés et Studio ne fait aucune requête réseau.
    mode borne et le dossier. Chaque paquet est signé : choisissez le fichier de clé des
    paquets d’Evactis et tapez sa phrase de passe (demandée à chaque fois, jamais
    enregistrée; ADR 0030). La fenêtre signale les éléments de sécurité non confirmés et
-   les fichiers uniques volumineux.
+   les fichiers uniques volumineux. **Créer une clé de signature…** (une seule fois, au
+   poste de signature hors ligne) crée ce fichier de clé : un nom, une phrase de passe
+   tapée deux fois (12 caractères ou plus; elle ne peut pas être récupérée) et
+   l’emplacement, de préférence une clé USB. Studio enregistre `<nom>.public.json` à
+   côté; remettez ce fichier (rien de secret) à la personne qui construit les programmes
+   pour qu’ils fassent confiance à la clé (`node tools/package-key.mjs trust <fichier>`).
 
 **Annuler/rétablir** : Ctrl+Z / Ctrl+Y. Studio enregistre automatiquement; **Versions**
 conserve des instantanés (à l’ouverture et toutes les 10 minutes) que vous pouvez

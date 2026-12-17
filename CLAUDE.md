@@ -453,7 +453,8 @@ makes network calls at runtime.
 82. **Package manifests are signed** (Evactis, 2026-12-17; ADR 0030): Ed25519 over the
     manifest's bytes (`evx-manifest.sig`); every reader refuses unsigned, re-signed or
     edited packages. The private key is a passphrase-sealed file Evactis keeps offline
-    (`tools/package-key.mjs`), asked for on every packaging run; release builds
+    (Studio's "Create a signing key…" or `tools/package-key.mjs`, with a `.public.json`
+    beside it for `package-key.mjs trust`), asked for on every packaging run; release builds
     (`EVX_RELEASE=1`, `-Release`) trust only `keys/release.json`; CI and development trust
     the repository's test key. *Evactis to make its key before the first release.*
 83. **The CI bug scanner sends source code (never facility data) to Anthropic**; it is

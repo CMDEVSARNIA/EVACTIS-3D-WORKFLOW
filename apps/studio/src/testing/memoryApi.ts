@@ -230,6 +230,13 @@ export const memoryApi: StudioApi = {
   pickExportFolder: async () => '/e2e/exports',
   // The repository's TEST package key (public; only development and CI builds trust it).
   pickSigningKey: async () => ({ name: 'test-signing-key.json', text: TEST_KEY_FILE }),
+  saveSigningKey: async (_title, defaultName, _filter, keyText, publicText) => {
+    const enc = new TextEncoder();
+    const stem = defaultName.replace(/\.evxkey$/i, '');
+    state.exports.set(`/e2e/keys/${stem}.evxkey`, enc.encode(keyText));
+    state.exports.set(`/e2e/keys/${stem}.public.json`, enc.encode(publicText));
+    return `${stem}.evxkey`;
+  },
   writeExport: async (path, bytes) => {
     state.exports.set(path, bytes);
     return path;

@@ -64,6 +64,7 @@ pub const COMMANDS: &[&str] = &[
     "merge_open",
     "merge_media",
     "pick_signing_key",
+    "save_signing_key",
 ];
 
 pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
@@ -101,6 +102,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         merge_open,
         merge_media,
         pick_signing_key,
+        save_signing_key,
     ]
 }
 
@@ -512,6 +514,64 @@ async fn pick_signing_key(
     let text = std::fs::read_to_string(path).map_err(|_| too_big())?;
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     Ok(Some(KeyFileText { name, text }))
+}
+
+/// Saves a new package signing key made in the page (ADR 0030): the key file (private
+/// half sealed with a passphrase) where the author chooses, normally removable media, and
+/// its public half beside it as `<name>.public.json`. Neither file is ever replaced, and
+/// the path is not kept. Returns the key file's name.
+#[tauri::command]
+async fn save_signing_key(
+    window: WebviewWindow,
+    title: String,
+    default_name: String,
+    filter: String,
+    key_text: String,
+    public_text: String,
+) -> Result<Option<String>, CommandError> {
+    let invalid = || CommandError::new("invalid", "this is not a package signing key");
+    let format_of = |text: &str| {
+        serde_json::from_str::<serde_json::Value>(text).ok().and_then(|v| v.get("format").and_then(|f| f.as_str()).map(str::to_owned))
+    };
+    if key_text.len() > 64 * 1024 || public_text.len() > 4 * 1024 {
+        return Err(invalid());
+    }
+    if format_of(&key_text).as_deref() != Some("evactis-3dworkflow-package-key")
+        || format_of(&public_text).as_deref() != Some("evactis-3dworkflow-public-key")
+    {
+        return Err(invalid());
+    }
+    let Some(h) = rfd::AsyncFileDialog::new()
+        .set_parent(&window)
+        .set_title(title)
+        .set_file_name(default_name)
+        .add_filter(filter, &["evxkey"])
+        .save_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let mut key_path = h.path().to_path_buf();
+    if key_path.extension().and_then(|e| e.to_str()).map(|e| e.eq_ignore_ascii_case("evxkey")) != Some(true) {
+        key_path.as_mut_os_string().push(".evxkey");
+    }
+    let stem = key_path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let public_path = key_path.with_file_name(format!("{stem}.public.json"));
+    for p in [&key_path, &public_path] {
+        if p.exists() {
+            return Err(CommandError::new("exists", format!("{} already exists; a key file is never replaced", p.display())));
+        }
+    }
+    let write_new = |p: &PathBuf, text: &str| {
+        use std::io::Write;
+        std::fs::OpenOptions::new().write(true).create_new(true).open(p).and_then(|mut f| {
+            f.write_all(text.as_bytes())?;
+            f.sync_all()
+        })
+    };
+    write_new(&key_path, &key_text).map_err(|e| CommandError::new("io", e.to_string()))?;
+    write_new(&public_path, &public_text).map_err(|e| CommandError::new("io", e.to_string()))?;
+    Ok(key_path.file_name().map(|n| n.to_string_lossy().into_owned()))
 }
 
 /// Folder dialog for a multi-file export (one PDF per floor and posting).

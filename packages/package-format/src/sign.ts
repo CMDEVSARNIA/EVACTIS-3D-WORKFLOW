@@ -26,6 +26,7 @@ import {
 export const SIGNATURE_PATH = 'evx-manifest.sig';
 export const SIGNATURE_FORMAT = 'evactis-3dworkflow-signature';
 export const KEY_FILE_FORMAT = 'evactis-3dworkflow-package-key';
+export const PUBLIC_KEY_FORMAT = 'evactis-3dworkflow-public-key';
 /** Signed messages start with this, so the key's signatures mean nothing anywhere else. */
 const CONTEXT = new TextEncoder().encode('EVACTIS 3DWORKFLOW package manifest v1\n');
 /** The sealed seed's name (associated data) inside a key file. */
@@ -155,6 +156,42 @@ export async function createKeyFile(
 }
 
 /** Reads a key file (untrusted JSON) without opening it. */
+/**
+ * The public half of a new key as a small file saved beside it (`<name>.public.json`),
+ * to be added to `keys/release.json` (`node tools/package-key.mjs trust <file>`). It
+ * holds nothing secret.
+ */
+export function publicKeyFile(key: TrustedKey): string {
+  const { id, label, publicKey } = key;
+  return JSON.stringify({ format: PUBLIC_KEY_FORMAT, id, label, publicKey }, null, 2) + '\n';
+}
+
+/** Reads a public key file (or a bare `{id, label, publicKey}` entry) and checks its id. */
+export async function parsePublicKeyFile(text: string): Promise<TrustedKey> {
+  const bad = () => new Error('This is not a package public key');
+  let k: Partial<TrustedKey> & { format?: string };
+  try {
+    k = JSON.parse(text) as typeof k;
+  } catch {
+    throw bad();
+  }
+  if (
+    (k?.format !== undefined && k.format !== PUBLIC_KEY_FORMAT) ||
+    typeof k.id !== 'string' ||
+    typeof k.label !== 'string' ||
+    typeof k.publicKey !== 'string'
+  )
+    throw bad();
+  let bytes: Uint8Array;
+  try {
+    bytes = fromBase64(k.publicKey);
+  } catch {
+    throw bad();
+  }
+  if (bytes.length !== 32 || (await keyIdOf(bytes)) !== k.id) throw bad();
+  return { id: k.id, label: k.label, publicKey: k.publicKey };
+}
+
 export function parseKeyFile(text: string): KeyFile {
   let k: KeyFile;
   try {

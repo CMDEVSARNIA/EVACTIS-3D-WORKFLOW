@@ -1,4 +1,4 @@
 {
-  "comment": "Evactis's package keys (public halves). Add an entry with `node tools/package-key.mjs new` on the offline signing station; keep old entries while packages signed with them are in use.",
+  "comment": "Evactis's package keys (public halves). Add an entry with `node tools/package-key.mjs trust <name>.public.json` (made beside the key by Studio's Create a signing key… or `package-key.mjs new` on the offline signing station); keep old entries while packages signed with them are in use.",
   "keys": []
 }

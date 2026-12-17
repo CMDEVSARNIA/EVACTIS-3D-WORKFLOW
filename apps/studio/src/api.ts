@@ -209,6 +209,24 @@ const tauriApi = {
   /** Picks Evactis's package signing key file (its text; the path is not kept). */
   pickSigningKey: (title: string, filter: string) =>
     invoke<{ name: string; text: string } | null>('pick_signing_key', { title, filter }),
+  /**
+   * Saves a new signing key where the author chooses, and its public half beside it as
+   * `<name>.public.json`; never replaces a file. Returns the key file's name.
+   */
+  saveSigningKey: (
+    title: string,
+    defaultName: string,
+    filter: string,
+    keyText: string,
+    publicText: string,
+  ) =>
+    invoke<string | null>('save_signing_key', {
+      title,
+      defaultName,
+      filter,
+      keyText,
+      publicText,
+    }),
   /** Folder dialog for a multi-file export. */
   pickExportFolder: (title: string) => invoke<string | null>('pick_export_folder', { title }),
   /** Writes an export to a path the user chose (raw bytes, no base64). */

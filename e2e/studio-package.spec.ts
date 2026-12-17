@@ -1,6 +1,12 @@
 import { writeFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { PackageReader, PassphraseError } from '../packages/package-format/src/index.ts';
+import {
+  openKeyFile,
+  PackageReader,
+  parsePublicKeyFile,
+  PassphraseError,
+} from '../packages/package-format/src/index.ts';
 import { TEST_KEY_PASSPHRASE } from '../packages/package-format/src/test-key.ts';
 import { unzip } from '../packages/packaging/src/index.ts';
 import { contrastProblems } from './contrast';
@@ -31,6 +37,55 @@ async function exported(page: Page, path: string): Promise<Buffer> {
   expect(b64, path).not.toBeNull();
   return Buffer.from(b64!, 'base64');
 }
+
+test('Studio creates Evactis’s signing key and its public half (ADR 0030)', async ({ page }) => {
+  await page.goto(STUDIO);
+  await page.getByRole('button', { name: 'Open project…' }).click();
+  await page.getByRole('button', { name: 'Package…' }).click();
+  const pkgDialog = page.getByRole('dialog', { name: 'Package the environment' });
+  await pkgDialog.getByRole('button', { name: 'Create a signing key…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create Evactis’s package signing key' });
+  await expect(dialog).toContainText('offline signing station');
+  expect(await contrastProblems(page, '[data-testid="create-signing-key-dialog"]')).toEqual([]);
+  const axe = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .include('[data-testid="create-signing-key-dialog"]')
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  const year = new Date().getFullYear();
+  const label = dialog.getByLabel(/Name of the key/);
+  await expect(label).toHaveValue(`Evactis ${year}`);
+  const create = dialog.getByRole('button', { name: 'Create and save…' });
+  const pass = 'four random words here';
+  await dialog.getByLabel('Key passphrase (12 characters or more)').fill('too short');
+  await expect(dialog).toContainText('At least 12 characters.');
+  await dialog.getByLabel('Key passphrase (12 characters or more)').fill(pass);
+  await dialog.getByLabel('Key passphrase again').fill(`${pass}!`);
+  await expect(dialog).toContainText('The two passphrases differ.');
+  await expect(create).toBeDisabled();
+  await dialog.getByLabel('Key passphrase again').fill(pass);
+  await create.click();
+  const name = `evactis-package-key-${year}`;
+  await expect(dialog.getByRole('status')).toContainText(`Saved ${name}.evxkey`, {
+    timeout: 60_000,
+  });
+
+  // The key opens only with its passphrase; the public file holds nothing secret and
+  // matches it, and is what the Viewer shows as "Signed with".
+  const keyText = (await exported(page, `/e2e/keys/${name}.evxkey`)).toString();
+  const publicText = (await exported(page, `/e2e/keys/${name}.public.json`)).toString();
+  expect(publicText).not.toMatch(/sealed|kdf/);
+  await expect(dialog.getByTestId('signing-key-public')).toHaveValue(publicText);
+  const key = await openKeyFile(keyText, pass);
+  const pub = await parsePublicKeyFile(publicText);
+  expect(pub).toMatchObject({ id: key.keyId, label: `Evactis ${year}` });
+  expect(keyText).not.toContain(pass);
+
+  // Done: the new key is chosen for this package.
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(pkgDialog.getByTestId('signing-key-file')).toHaveText(`${name}.evxkey`);
+});
 
 test('the Package dialog makes delivery packages offline', async ({ page }) => {
   await page.goto(STUDIO);
