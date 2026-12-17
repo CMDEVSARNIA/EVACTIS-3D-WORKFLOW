@@ -75,6 +75,10 @@ staging bucket or a CDN host name show the "runs only at evactis.ca" screen.
 
 3. Use HTTPS. Make sure the server sends the usual types for `.json`, `.jpg`, `.png`,
    `.pdf`, `.wav`, `.woff2` and `.js` files (every common server does by default).
+4. Send every file with `Cache-Control: no-cache` (on S3: upload with
+   `--cache-control no-cache`). File names do not change between versions, so a browser
+   that kept an old file for a few minutes would pair it with the new manifest and stop
+   on "altered file". `no-cache` still lets browsers reuse a file after a quick check.
 
 **Keep the showcase pages free of trackers.** The pages make no requests outside their
 own folder and collect nothing; that is the product's promise, and a visitor who opens
