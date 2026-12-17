@@ -140,7 +140,11 @@ jobs:
         shell: pwsh
         run: |
           scripts/windows/build-installers.ps1 -Offline -OutDir out/offline-check
-          Get-ChildItem out/offline-check/* | ForEach-Object {
+          # Programs only, as above: package-keys.json is a list, not a program.
+          $programs = @(Get-ChildItem out/offline-check/* -Include *.exe, *.msi)
+          if ($programs.Count -lt 7) { throw "expected 7 installers offline, found $($programs.Count)" }
+          if (-not (Test-Path out/offline-check/package-keys.json)) { throw 'package-keys.json missing' }
+          $programs | ForEach-Object {
             $s = Get-AuthenticodeSignature $_.FullName
             if (-not $s.SignerCertificate) { throw "$($_.Name) was not signed offline" }
             Write-Host "$($_.Name): signed offline ($($s.Status))"
