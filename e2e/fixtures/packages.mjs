@@ -17,7 +17,7 @@ const out = resolve(repo, process.argv[2] ?? 'target/e2e-packages');
 export const PASSPHRASE = 'correct horse battery staple';
 
 rmSync(out, { recursive: true, force: true });
-const make = (kind, name, encrypted) =>
+const make = (kind, name, encrypted, extra = []) =>
   execFileSync(
     process.execPath,
     [
@@ -29,6 +29,7 @@ const make = (kind, name, encrypted) =>
       '--name',
       name,
       ...(encrypted ? ['--passphrase', PASSPHRASE] : []),
+      ...extra,
     ],
     { cwd: repo, stdio: ['ignore', 'ignore', 'inherit'] },
   );
@@ -40,6 +41,10 @@ for (const [kind, name] of [
   make(kind, name, false);
   make(kind, `${name}-enc`, true);
 }
+// The website's demo profile (ADR 0029): one for evactis.ca (refused here), one for the
+// test server's own host (opens, with the demo mark).
+make('intranet', 'demo-elsewhere', false, ['--web-demo', 'evactis.ca,www.evactis.ca']);
+make('intranet', 'demo-here', false, ['--web-demo', '127.0.0.1']);
 
 /** Flips one byte in the middle of a file (an altered or damaged copy). */
 const alter = (file) => {

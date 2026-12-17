@@ -14,7 +14,7 @@ import {
 } from '@evactis-3dworkflow/package-format';
 import { DEFAULT_SKIN } from '@evactis-3dworkflow/schema';
 import { createViewer, type Viewer, type ViewerOptions } from '../src/index.ts';
-import { askPassphrase, playerStrings, showProblem } from './ui.ts';
+import { askPassphrase, demoMark, playerStrings, showDemoElsewhere, showProblem } from './ui.ts';
 
 declare global {
   interface Window {
@@ -40,7 +40,7 @@ export interface OpenOptions {
   fullScreen?: ViewerOptions['fullScreen'];
 }
 
-export type OpenState = 'locked' | 'true' | 'integrity-error' | 'error';
+export type OpenState = 'locked' | 'true' | 'integrity-error' | 'error' | 'demo-elsewhere';
 
 /** Marks progress on <body data-ready> (tests and smoke runs watch it). */
 const mark = (s: OpenState) => (document.body.dataset.ready = s);
@@ -64,6 +64,14 @@ export async function openPackage(o: OpenOptions): Promise<Viewer> {
   };
   try {
     const pkg = await PackageReader.open(o.read);
+    // A web demo opens only on its own site (a deterrent, not protection: ADR 0029).
+    const demo = pkg.manifest.demo;
+    const site = demo ? displayHost(demo.hosts) : '';
+    if (demo && !demo.hosts.includes(location.hostname)) {
+      showDemoElsewhere(o.stage, t, site);
+      mark('demo-elsewhere');
+      throw new OpenError(`this demo runs only at ${site}`);
+    }
     if (pkg.encrypted) {
       mark('locked');
       if (o.passphrase !== undefined) {
@@ -109,18 +117,27 @@ export async function openPackage(o: OpenOptions): Promise<Viewer> {
       kiosk: o.kiosk || m.kiosk === true,
       fullScreen: o.fullScreen,
       learnerName: o.learnerName,
-      packageInfo: {
-        kind: m.kind,
-        createdAt: m.createdAt,
-        producer: m.producer,
-        digest: pkg.digest,
-        quickStart:
-          !o.noQuickStart && m.files.some((f) => f.path === QUICK_START_NAME)
-            ? () => pkg.urlOfStored(QUICK_START_NAME)
-            : undefined,
-      },
+      // A web demo carries no stamp (no producer, no quick start).
+      packageInfo: demo
+        ? undefined
+        : {
+            kind: m.kind,
+            createdAt: m.createdAt,
+            producer: m.producer,
+            digest: pkg.digest,
+            quickStart:
+              !o.noQuickStart && m.files.some((f) => f.path === QUICK_START_NAME)
+                ? () => pkg.urlOfStored(QUICK_START_NAME)
+                : undefined,
+          },
     };
     const viewer = await createViewer(o.stage, env, options);
+    if (demo) {
+      const m = demoMark(viewer.element, playerStrings(viewer.language).demoMark(site));
+      viewer.on('languagechange', ({ language }) => {
+        m.textContent = playerStrings(language).demoMark(site);
+      });
+    }
     if (failure) {
       viewer.destroy();
       throw failure;
@@ -133,9 +150,14 @@ export async function openPackage(o: OpenOptions): Promise<Viewer> {
     mark('true');
     return viewer;
   } catch (e) {
-    fail(e);
+    if (document.body.dataset.ready !== 'demo-elsewhere') fail(e);
     throw e;
   }
+}
+
+/** The site a demo names: its first host without "www.". */
+function displayHost(hosts: string[]): string {
+  return hosts[0]!.replace(/^www\./, '');
 }
 
 export { playerStrings, showProblem } from './ui.ts';

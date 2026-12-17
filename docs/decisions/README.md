@@ -33,3 +33,4 @@ accepted record; supersede it with a new one.
 | [0026](0026-route-trail.md) | The evacuation route as a trail on the floor from the reader's feet | Accepted |
 | [0027](0027-merge-colleague-copy.md) | Splitting the work: copy a project for a colleague, then merge it back | Accepted |
 | [0028](0028-insta360-stitching.md) | Insta360 X5 photos stitched in Studio, from clean sources | Accepted |
+| [0029](0029-web-demo-profile.md) | A web-demo profile: no README, quick start or producer; opens only on its own site | Accepted |

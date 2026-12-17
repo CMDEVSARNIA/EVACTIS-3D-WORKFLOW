@@ -559,6 +559,12 @@ makes network calls at runtime.
     (`.insv`) and other calibration versions still need an export from Insta360 Studio.
     Validated against public CC BY 4.0 samples that are never committed (they carry GPS).
 
+97. **The public showcase is a web demo** (Evactis, 2026-12-17; ADR 0029): an intranet
+    bundle without README, quick start or producer stamp that opens only on
+    `evactis.ca`/`www.evactis.ca` ("This demo runs only at evactis.ca" elsewhere) and
+    carries a "Demo · evactis.ca" note. A deterrent against casual copying, never
+    described as protection: the files and manifest stay public.
+
 ## Requirements added by Evactis
 
 - **Insta360 originals drop straight into Studio** (Evactis, 2026-10-15): `.insp` photos

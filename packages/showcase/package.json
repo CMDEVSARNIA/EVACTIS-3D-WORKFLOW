@@ -13,7 +13,7 @@
     "render": "node src/generate.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "website": "node src/generate.ts && node ../../tools/package.mjs --kind intranet --env dist --out ../../target/showcase-website"
+    "website": "node src/generate.ts && node ../../tools/package.mjs --kind intranet --web-demo evactis.ca,www.evactis.ca --env dist --out ../../target/showcase-website"
   },
   "dependencies": {
     "@evactis-3dworkflow/schema": "workspace:*"

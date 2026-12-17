@@ -18,6 +18,10 @@ export const STRINGS = {
       `The file “${path}” failed its integrity check: the package has been altered or damaged. Ask for a fresh copy.`,
     cannotOpen: (e: string) => `Could not open the environment: ${e}`,
     offline: 'Runs fully offline: nothing is sent anywhere.',
+    demoEyebrow: 'EVACTIS 3DWORKFLOW demo',
+    demoElsewhere: (host: string) => `This demo runs only at ${host}`,
+    demoLead: (host: string) => `To explore it, open the demo on ${host}.`,
+    demoMark: (host: string) => `Demo · ${host}`,
   },
   fr: {
     eyebrow: 'Environnement protégé',
@@ -32,6 +36,10 @@ export const STRINGS = {
       `Le fichier « ${path} » n’a pas passé le contrôle d’intégrité : le paquet a été modifié ou endommagé. Demandez-en une nouvelle copie.`,
     cannotOpen: (e: string) => `Impossible d’ouvrir l’environnement : ${e}`,
     offline: 'Fonctionne entièrement hors ligne : rien n’est transmis.',
+    demoEyebrow: 'Démo EVACTIS 3DWORKFLOW',
+    demoElsewhere: (host: string) => `Cette démo ne fonctionne que sur ${host}`,
+    demoLead: (host: string) => `Pour l’explorer, ouvrez la démo sur ${host}.`,
+    demoMark: (host: string) => `Démo · ${host}`,
   },
 };
 
@@ -113,4 +121,18 @@ export function showProblem(stage: HTMLElement, message: string): void {
   const p = el('p', 'player-card__lead', message);
   p.setAttribute('role', 'alert');
   box.append(p);
+}
+
+/** A web demo opened away from its site (ADR 0029): says where it runs, nothing more. */
+export function showDemoElsewhere(stage: HTMLElement, t: PlayerStrings, host: string): void {
+  const box = card(stage, t.demoEyebrow, t.demoElsewhere(host));
+  box.append(el('p', 'player-card__lead', t.demoLead(host)));
+}
+
+/** The small "Demo · evactis.ca" mark over a web demo (never in the way: no pointer). */
+export function demoMark(parent: HTMLElement, text: string): HTMLElement {
+  const m = el('p', 'player-demo-mark', text);
+  m.setAttribute('role', 'note');
+  parent.append(m);
+  return m;
 }

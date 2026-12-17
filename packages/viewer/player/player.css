@@ -71,3 +71,20 @@ body {
 .player-unlock__status[data-state='wrong'] {
   color: #ffb4b4;
 }
+
+/* The web demo's mark (ADR 0029): small, above the bottom chrome at the end side, where
+   the route banner (start side) is not; it never takes a click. */
+.player-demo-mark {
+  position: absolute;
+  inset-inline-end: calc(var(--evx-inset-right, 0px) + 0.5rem);
+  inset-block-end: calc(var(--evx-inset-bottom, 0px) + 0.5rem);
+  z-index: 5;
+  margin: 0;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(10 10 10 / 0.72);
+  color: #fafafa;
+  font: 600 0.75rem/1.4 var(--evx-font-body);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}

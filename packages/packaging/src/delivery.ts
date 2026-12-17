@@ -14,6 +14,7 @@
  *   scorm           the player and environment for an LMS (Phase 8), now with the above
  */
 import {
+  HOST,
   MANIFEST_PATH,
   Packer,
   QUICK_START_NAME,
@@ -52,6 +53,11 @@ export interface DeliveryInput {
   createdAt?: string;
   /** Kiosk deployment (the skin's kiosk layout, assumption 40). */
   kiosk?: boolean;
+  /**
+   * intranet only: the website's public demo (ADR 0029). No README, quick start or
+   * producer stamp; the player opens it only at these host names and marks it as a demo.
+   */
+  webDemo?: { hosts: string[] };
   /** intranet, scorm: the module player (packages/viewer/player-dist, files.json). */
   player?: PackageFile[];
   /** browser-folder, single-file: the classic player (one script, one stylesheet). */
@@ -130,13 +136,21 @@ export async function buildDelivery(i: DeliveryInput, sink: DeliverySink): Promi
   );
   const createdAt = i.createdAt ?? new Date().toISOString();
   const info = { id: env.id, title: env.title, updatedAt: env.updatedAt };
+  const demo = i.webDemo;
+  if (demo) {
+    if (i.kind !== 'intranet') throw new DeliveryError('A web demo is an intranet bundle');
+    if (i.passphrase !== undefined) throw new DeliveryError('A web demo is not encrypted');
+    if (!demo.hosts.length || !demo.hosts.every((h) => HOST.test(h)))
+      throw new DeliveryError('A web demo needs the host names it runs at');
+  }
   const packer = await Packer.create({
     kind: i.kind,
-    producer: i.producer,
+    producer: demo ? '' : i.producer,
     environment: info,
     createdAt,
     passphrase: i.passphrase,
     kiosk: i.kiosk,
+    demo,
   });
   const notes = readme(env, i.kind, createdAt, i.producer, i.passphrase !== undefined);
   const assets = packageAssetPaths(env);
@@ -159,6 +173,7 @@ export async function buildDelivery(i: DeliveryInput, sink: DeliverySink): Promi
       yield await packer.add(p, data);
       step();
     }
+    if (demo) return;
     yield await packer.add(QUICK_START_NAME, i.quickStart, false);
     yield await packer.add('README.txt', enc(notes), false);
   }

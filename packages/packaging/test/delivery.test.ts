@@ -137,6 +137,43 @@ describe('delivery packages', { timeout: 60_000 }, () => {
     expect(withRuntime).not.toMatch(/https?:|NSISdl|inetc/i);
   });
 
+  it('a web demo leaves out the README, quick start and producer, and names its hosts', async () => {
+    const player = [
+      {
+        path: 'index.html',
+        data: enc.encode(
+          '<!doctype html><head><meta http-equiv="Content-Security-Policy" content="default-src \'self\'" /></head>',
+        ),
+      },
+      { path: 'files.json', data: enc.encode('["index.html"]') },
+    ];
+    const { out, result } = await build({
+      kind: 'intranet',
+      producer: 'EVACTIS 3DWORKFLOW 9.9.9 (command-line packager)',
+      player,
+      webDemo: { hosts: ['evactis.ca', 'www.evactis.ca'] },
+    });
+    const names = [...out.keys()].map((p) => p.replace(/^Riverside\//, ''));
+    expect(names).not.toContain('README.txt');
+    expect(names).not.toContain('Quick start - Démarrage rapide.pdf');
+    expect(names).toContain('environment.json');
+    const text = dec.decode(out.get('Riverside/evx-manifest.json')!);
+    expect(text).not.toContain('9.9.9');
+    expect(text).not.toContain('packager');
+    expect(result.manifest.producer).toBe('');
+    expect(result.manifest.demo).toEqual({ hosts: ['evactis.ca', 'www.evactis.ca'] });
+    // Only an unencrypted intranet bundle with real host names.
+    for (const over of [
+      { kind: 'evx' as const },
+      { kind: 'intranet' as const, passphrase: PASS },
+      { kind: 'intranet' as const, webDemo: { hosts: ['https://evactis.ca'] } },
+      { kind: 'intranet' as const, webDemo: { hosts: [] } },
+    ])
+      await expect(build({ player, webDemo: { hosts: ['evactis.ca'] }, ...over })).rejects.toThrow(
+        DeliveryError,
+      );
+  });
+
   it('a single HTML file keeps tile levels up to the cap only', () => {
     const faces = deliveredEnvironment(env, 2048).scenes.flatMap((s) =>
       s.media.type === 'equirect' && s.media.tiles ? s.media.tiles.levels.map((l) => l.size) : [],

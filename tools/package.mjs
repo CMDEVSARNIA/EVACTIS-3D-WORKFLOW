@@ -16,6 +16,8 @@
  *                   on PCs without the runtime (installer)
  *     --scorm       1.2 | 2004 (default 2004)
  *     --kiosk       kiosk deployment
+ *     --web-demo    intranet: the website's public demo, opened only at these comma-separated
+ *                   host names (no README, quick start or producer stamp; ADR 0029)
  */
 import { execFileSync } from 'node:child_process';
 import {
@@ -46,6 +48,7 @@ const { values: a } = parseArgs({
     'webview2-installer': { type: 'string' },
     scorm: { type: 'string', default: '2004' },
     kiosk: { type: 'boolean', default: false },
+    'web-demo': { type: 'string' },
     'created-at': { type: 'string' },
   },
 });
@@ -130,6 +133,7 @@ const result = await buildDelivery(
     quickStart,
     passphrase: a.passphrase,
     kiosk: a.kiosk,
+    webDemo: a['web-demo'] ? { hosts: a['web-demo'].split(',').map((h) => h.trim()) } : undefined,
     player: needsPlayer ? dirFiles(playerDir) : undefined,
     classic: needsClassic
       ? { js: bytes(join(classicDir, 'player.js')), css: bytes(join(classicDir, 'player.css')) }

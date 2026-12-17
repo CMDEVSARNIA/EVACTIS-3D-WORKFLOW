@@ -38,20 +38,26 @@ pnpm --filter @evactis-3dworkflow/showcase website
 
 This renders every scene at full resolution (2048 px cube faces; about four minutes on
 a 4-core PC) and packages it with the same packager Studio uses, as an
-**intranet bundle**, in `target/showcase-website/Evactis showcase facility/`. Nothing is
-downloaded. The folder is about 30 MB (some 1,200 files).
+**intranet bundle** with the web-demo profile (ADR 0029), in
+`target/showcase-website/Evactis showcase facility/`. Nothing is downloaded. The folder
+is about 30 MB (some 1,200 files). It has no README, quick start or producer stamp, and
+it opens only on `evactis.ca` and `www.evactis.ca`; anywhere else it says "This demo
+runs only at evactis.ca". That is a deterrent against casual copying, not protection:
+the files are public. To try the folder on another server, build it without
+`--web-demo` (as the e2e fixture does).
 
 To only render (for example to open it in Studio's preview or the Viewer demo page):
 `pnpm --filter @evactis-3dworkflow/showcase render` (into `packages/showcase/dist/`).
 
 ## Putting it on the website
 
-The folder is plain static files with relative paths: it works from any folder of any
-web server, with no server code, database or configuration.
+The folder is plain static files with relative paths: it works from any folder of the
+evactis.ca web server, with no server code, database or configuration. Previews from a
+staging bucket or a CDN host name show the "runs only at evactis.ca" screen.
 
 1. Upload the **contents** of the folder to its own folder on the web server, for
-   example `/demo/` (then `https://evactis.ca/demo/`), or to a subdomain such as
-   `demo.evactis.ca`.
+   example `/showcase/` (then `https://www.evactis.ca/showcase/`). A subdomain such as
+   `demo.evactis.ca` needs that name added to the `--web-demo` list first.
 2. Link to its `index.html`, or show it in a page with a frame:
 
    ```html

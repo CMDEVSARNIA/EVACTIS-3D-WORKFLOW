@@ -52,6 +52,12 @@ export interface PackageManifest {
   offline: true;
   /** Delivered for a kiosk (the skin's kiosk layout). */
   kiosk?: boolean;
+  /**
+   * A public web demo (the website's showcase): the player opens it only at these host
+   * names. Deters casual copying to another site; it is not protection (anyone can edit
+   * the files), see ADR 0029.
+   */
+  demo?: { hosts: string[] };
   encryption: null | { cipher: 'AES-256-GCM'; kdf: KdfParams; index: typeof INDEX_PATH };
   files: ManifestFile[];
 }
@@ -68,6 +74,10 @@ export class ManifestError extends Error {
 /** Relative, `/`-separated, no `.`/`..` parts; letters (any script), digits, plain marks. */
 const SAFE_PATH =
   /^(?!.*(?:^|\/)\.\.?(?:\/|$))[\p{L}\p{N}_ .()&'+,@~-]+(?:\/[\p{L}\p{N}_ .()&'+,@~-]+)*$/u;
+
+/** A host name: lower-case letters, digits, dots and hyphens. */
+export const HOST =
+  /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
 
 /** Validates a manifest read from a package (it is untrusted input). */
 export function parseManifest(text: string): PackageManifest {
@@ -96,6 +106,16 @@ export function parseManifest(text: string): PackageManifest {
       throw new ManifestError(`Invalid manifest entry ${JSON.stringify(f?.path)}`);
     seen.add(f.path);
   }
+  if (
+    m.demo !== undefined &&
+    !(
+      Array.isArray(m.demo?.hosts) &&
+      m.demo.hosts.length > 0 &&
+      m.demo.hosts.length <= 8 &&
+      m.demo.hosts.every((h) => typeof h === 'string' && HOST.test(h))
+    )
+  )
+    throw new ManifestError('Invalid demo settings');
   const e = m.encryption;
   if (e !== null) {
     if (

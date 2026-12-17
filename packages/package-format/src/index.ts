@@ -17,6 +17,7 @@ export {
   contentType,
   FORMAT,
   FORMAT_VERSION,
+  HOST,
   INDEX_PATH,
   MANIFEST_PATH,
   ManifestError,

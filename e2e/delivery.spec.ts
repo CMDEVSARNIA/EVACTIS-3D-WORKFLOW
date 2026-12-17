@@ -177,3 +177,37 @@ test('an altered file fails the integrity check and stops the environment', asyn
   await expect(page.getByRole('alert')).toContainText(`“${tile}” failed its integrity check`);
   await expect(page.locator('.evx-viewer')).toHaveCount(0);
 });
+
+test('a web demo opens only at its own site, marked as a demo and without a stamp', async ({
+  page,
+}) => {
+  await page.goto(`${SERVED}/demo-elsewhere/index.html`);
+  await ready(page, 'demo-elsewhere');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'This demo runs only at evactis.ca',
+  );
+  await expect(page.locator('.evx-viewer')).toHaveCount(0);
+  // Nothing of the environment was read.
+  const read: string[] = [];
+  page.on('request', (r) => read.push(new URL(r.url()).pathname));
+  await page.reload();
+  await ready(page, 'demo-elsewhere');
+  expect(read.filter((p) => /environment\.json|\/media\//.test(p))).toEqual([]);
+
+  // At its own host it opens, with the mark and no producer stamp or quick start.
+  for (const f of ['README.txt', 'Quick start - Démarrage rapide.pdf'])
+    expect((await page.request.get(`${SERVED}/demo-here/${f}`)).ok()).toBe(false);
+  await page.goto(`${SERVED}/demo-here/index.html`);
+  await ready(page, 'true');
+  const mark = page.getByRole('note').filter({ hasText: 'Demo · 127.0.0.1' });
+  await expect(mark).toBeVisible();
+  expect(await mark.evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none');
+  await page.getByRole('button', { name: 'Information', exact: true }).click();
+  const info = page.locator('dialog[open]');
+  await expect(info).toContainText('Nothing is sent anywhere');
+  await expect(info).not.toContainText('made ');
+  await expect(info).not.toContainText('Package check');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.viewer!.setLanguage('fr'));
+  await expect(page.getByRole('note').filter({ hasText: 'Démo · 127.0.0.1' })).toBeVisible();
+});

@@ -29,6 +29,8 @@ export interface PackerOptions {
   /** Defaults to now. */
   createdAt?: string;
   kiosk?: boolean;
+  /** A public web demo: the host names it opens at (see PackageManifest.demo). */
+  demo?: { hosts: string[] };
   /** Encrypts the environment's files when set (never stored anywhere). */
   passphrase?: string;
   onKeyProgress?: (fraction: number) => void;
@@ -101,6 +103,7 @@ export class Packer {
       environment: o.environment,
       offline: true,
       ...(o.kiosk && { kiosk: true }),
+      ...(o.demo && { demo: { hosts: [...o.demo.hosts] } }),
       encryption: this.kdf ? { cipher: 'AES-256-GCM', kdf: this.kdf, index: INDEX_PATH } : null,
       files: [...this.files].sort((a, b) => (a.path < b.path ? -1 : 1)),
     };

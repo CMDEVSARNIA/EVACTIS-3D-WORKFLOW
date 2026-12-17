@@ -122,6 +122,12 @@ describe('integrity manifest', () => {
         parseManifest(JSON.stringify({ ...ok, files: [{ ...ok.files[0], path }] })),
       ).toThrow(ManifestError);
     expect(() => parseManifest('{"format":"zip"}')).toThrow(/Not an EVACTIS/);
+    // A web demo names the host names it opens at; nothing else is accepted there.
+    const demo = (hosts: unknown) => () =>
+      parseManifest(JSON.stringify({ ...ok, demo: { hosts } }));
+    expect(demo(['evactis.ca', 'www.evactis.ca'])).not.toThrow();
+    for (const hosts of [[], ['https://evactis.ca'], ['Evactis.ca'], ['a b'], 'evactis.ca'])
+      expect(demo(hosts)).toThrow(/Invalid demo/);
     const kdf = {
       name: 'Argon2id',
       memoryKiB: 4 * 1024 * 1024,
