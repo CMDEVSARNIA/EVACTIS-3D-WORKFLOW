@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { buildDelivery } from '@evactis-3dworkflow/packaging';
+import { createKeyFile, openKeyFile, type SigningKey } from '@evactis-3dworkflow/package-format';
+import { testSigningKey } from '@evactis-3dworkflow/package-format/test-key';
 import { demoEnvironment } from '../../../packages/demo-facility/src/environment.ts';
 import { loadConfig } from '../src/config.ts';
 import { openDb } from '../src/db.ts';
@@ -16,7 +18,7 @@ const web: WebFiles = {
 };
 
 /** A real .evx of the demo facility (assets are stand-in bytes). */
-async function evx(passphrase?: string): Promise<Buffer> {
+async function evx(passphrase?: string, signingKey?: SigningKey): Promise<Buffer> {
   const parts: Uint8Array[] = [];
   await buildDelivery(
     {
@@ -27,6 +29,7 @@ async function evx(passphrase?: string): Promise<Buffer> {
       readAsset: async (p) => enc.encode(`asset ${p}`),
       quickStart: enc.encode('%PDF-test'),
       passphrase,
+      signingKey: signingKey ?? (await testSigningKey()),
     },
     { write: async (_p, d) => void parts.push(d) },
   );
@@ -205,6 +208,22 @@ describe('Site Server', () => {
     const bad = await call('PUT', '/api/environments', { as: 'ada', raw: altered });
     expect(bad.status).toBe(422);
     expect(bad.json().error).toContain('failed its check');
+    // Signed by a key the server does not trust (not Evactis's): refused (ADR 0030).
+    const kdf = {
+      name: 'Argon2id' as const,
+      memoryKiB: 1024,
+      iterations: 1,
+      parallelism: 1,
+      salt: 'AAAAAAAAAAA=',
+    };
+    const { file } = await createKeyFile('Someone else', 'someone-else-key', kdf);
+    const stranger = await openKeyFile(JSON.stringify(file), 'someone-else-key');
+    const foreign = await call('PUT', '/api/environments', {
+      as: 'ada',
+      raw: await evx(undefined, stranger),
+    });
+    expect(foreign.status).toBe(422);
+    expect(foreign.json().error).toContain('does not trust');
     expect((await call('PUT', '/api/environments', { as: 'bob', raw: good })).status).toBe(403);
 
     const enc = await call('PUT', '/api/environments', {

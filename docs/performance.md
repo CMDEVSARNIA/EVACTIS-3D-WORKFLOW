@@ -14,7 +14,7 @@ a decision (raise it here, with the reason, or make the change smaller).*
 | Training completion record (`completion-record.js`) | 720 KB | 639 KB | Only when a completion record is made; carries the embedded fonts |
 | GLB loader / VR / splats | 18 / 7 / 6 KB | 14 / 4 / 4 KB | Only in 3D scenes, VR |
 | Studio (`index-*.js`) | 220 KB | 189 KB | Desktop app, loaded from disk |
-| Viewer desktop shell (`index-*.js`) | 95 KB | 77 KB | |
+| Viewer desktop shell (`index-*.js`) | 110 KB | 77 KB | 96 KB since signed packages (2026-12, ADR 0030: Ed25519 checking also in the page) |
 | Site Server environment page (`view-*.js`) | 260 KB | 226 KB | Over the site network |
 
 ## Waiting time — `e2e/performance.spec.ts`

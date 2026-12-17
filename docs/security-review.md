@@ -12,6 +12,7 @@ network surface or a delivery format changes.*
 | Package passphrases | People; never stored by the products | Protect encrypted packages in transit and at rest |
 | Site Server accounts, sessions, notes, photos, usage reports | Site Server data folder (SQLite, files) | Personal data; notes may describe hazards |
 | Code-signing key | USB hardware token at the offline signing station (ADR 0008) | Anyone holding it can ship software in Evactis's name |
+| Package signing key | A passphrase-sealed key file Evactis keeps offline on removable media (ADR 0030) | With its passphrase, anyone holding it can make packages every Evactis Viewer opens |
 | The site's certificate authority key | `<data>/tls/ca-key.pem` on the Site Server | Can issue certificates trusted by the site's PCs (for this site only) |
 
 ## Trust boundaries and how each is held
@@ -48,10 +49,16 @@ network surface or a delivery format changes.*
   stops the environment (tested with altered bytes in browsers, the Linux apps and
   Windows CI). Encryption: Argon2id (64 MiB) → AES-256-GCM per file, names hidden,
   blobs bound to their names (ADR 0018). Decrypted data stays in memory.
-- Residual: the manifest is not signed. Someone who can replace the whole package can
-  replace its manifest too; integrity protects against corruption and partial tampering,
-  and the info panel shows the manifest's hash so a copy can be compared with what
-  Evactis made. Signed manifests would need a key in Studio (see "Open items").
+- [Certain] The manifest is signed with Evactis's package key (Ed25519, ADR 0030); every
+  reader checks the signature against the public keys built into it before reading
+  anything else, and refuses unsigned, re-signed and edited packages (tested in
+  browsers, the Site Server, the Linux desktop Viewer and both implementations' unit
+  tests). Release builds trust only Evactis's keys; the CI test key is not compiled in,
+  and the release kit refuses programs that trust it.
+- Residual: in the browser kinds the player travels inside the package, so whoever can
+  edit the files can also edit the player to skip the check; the desktop Viewer (a
+  code-signed program) and the Site Server are where the signature is enforced against
+  a determined forger. The private key is only as safe as its file and passphrase.
 
 **4. The Site Server serves the site network and nothing else.**
 - [Certain] An allow-list of networks gates requests, TURN relay destinations and the
@@ -83,7 +90,7 @@ network surface or a delivery format changes.*
 | Item | Risk | Proposal |
 | --- | --- | --- |
 | `style-src 'unsafe-inline'` | Inline styles are used for runtime layout (positions, transforms); a style injection could restyle a page, not run script | Keep; all user text is set as text, never markup. Revisit with nonces if pages become server-rendered |
-| Package manifests are not signed | A wholesale replacement of a package is not detected | Optional Studio signing key (offline) and a "signed by" line in the info panel; needs an Evactis decision |
+| Package signing key custody | A stolen key file plus its passphrase lets someone make packages every Evactis Viewer opens | Keep the key file offline with a backup, passphrase known to few people; on loss, a new key and rebuilt Viewers (ADR 0030) |
 | Setups made in Studio are unsigned until the signing station (assumption 65) | Windows SmartScreen warnings; no publisher identity | Delivery procedure: sign every client setup at the station before it leaves Evactis |
 | CA key on the Site Server's disk | Theft lets an attacker impersonate this site's server to its PCs | File is owner-only; back up and protect the data folder; or use the organisation's own certificate |
 | Site Server denial of service from inside the site | A hostile PC on the LAN can load the server | Rate limits on sign-in and live messages exist; the server is not exposed beyond the site |

@@ -21,6 +21,7 @@ import {
   toBase64,
   type PackageKind,
   type PackageManifest,
+  type SigningKey,
 } from '@evactis-3dworkflow/package-format';
 import { localize, type Environment } from '@evactis-3dworkflow/schema';
 import { packageAssetPaths } from './assets.ts';
@@ -50,6 +51,8 @@ export interface DeliveryInput {
   /** The quick-start PDF for this package (packages/print `quickStartPdf`). */
   quickStart: Uint8Array;
   passphrase?: string;
+  /** Evactis's package key, opened for this run (ADR 0030): every package is signed. */
+  signingKey: SigningKey;
   createdAt?: string;
   /** Kiosk deployment (the skin's kiosk layout, assumption 40). */
   kiosk?: boolean;
@@ -151,6 +154,7 @@ export async function buildDelivery(i: DeliveryInput, sink: DeliverySink): Promi
     passphrase: i.passphrase,
     kiosk: i.kiosk,
     demo,
+    signingKey: i.signingKey,
   });
   const notes = readme(env, i.kind, createdAt, i.producer, i.passphrase !== undefined);
   const assets = packageAssetPaths(env);

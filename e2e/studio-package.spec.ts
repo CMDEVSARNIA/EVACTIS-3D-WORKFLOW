@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { PackageReader, PassphraseError } from '../packages/package-format/src/index.ts';
+import { TEST_KEY_PASSPHRASE } from '../packages/package-format/src/test-key.ts';
 import { unzip } from '../packages/packaging/src/index.ts';
 import { contrastProblems } from './contrast';
 import { test, expect } from './offline';
@@ -48,6 +49,13 @@ test('the Package dialog makes delivery packages offline', async ({ page }) => {
   const make = dialog.getByRole('button', { name: 'Make package' });
   await expect(make).toBeDisabled();
 
+  // Every package is signed (ADR 0030): the key file is chosen and opened for this run.
+  await dialog.getByRole('radio', { name: /\.evx environment file/ }).check();
+  await expect(make).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Choose the key file…' }).click();
+  await expect(dialog.getByTestId('signing-key-file')).toHaveText('test-signing-key.json');
+  await dialog.getByLabel('Key passphrase').fill('not the key passphrase');
+
   // ------------------------------------------------------------ encrypted .evx
   await dialog.getByRole('radio', { name: /\.evx environment file/ }).check();
   await expect(dialog.getByLabel('Name')).toHaveValue('Evactis Demo Centre');
@@ -60,6 +68,11 @@ test('the Package dialog makes delivery packages offline', async ({ page }) => {
   await expect(make).toBeDisabled();
   await dialog.getByLabel('Passphrase again').fill(PASS);
   await dialog.screenshot({ path: test.info().outputPath('package-dialog.png') });
+  await make.click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'This passphrase does not open the signing key.',
+  );
+  await dialog.getByLabel('Key passphrase').fill(TEST_KEY_PASSPHRASE);
   await make.click();
   await expect(dialog.getByTestId('package-done')).toHaveText(
     'Package ready: /e2e/exports/Evactis Demo Centre.evx',
@@ -75,6 +88,8 @@ test('the Package dialog makes delivery packages offline', async ({ page }) => {
   const pkg = await PackageReader.open(async (p) => entries.get(p)!);
   expect(pkg.manifest).toMatchObject({ kind: 'evx', offline: true });
   expect(pkg.manifest.producer).toMatch(/^EVACTIS 3DWORKFLOW Studio /);
+  expect(pkg.signer.label).toBe('TEST package key (CI and development only)');
+  expect(entries.has('evx-manifest.sig')).toBe(true);
   expect(pkg.encrypted).toBe(true);
   await expect(pkg.unlock('wrong horse battery staple')).rejects.toBeInstanceOf(PassphraseError);
   await pkg.unlock(PASS);

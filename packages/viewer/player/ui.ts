@@ -3,6 +3,16 @@
  * encrypted package, and the message when a package cannot be opened or has been altered.
  * Built with DOM APIs (no innerHTML) in the brand's dark chrome.
  */
+type SignatureReason = 'unsigned' | 'unknown-key' | 'invalid';
+
+/** A refused signature as Rust reports it (desktop Viewer), or null. */
+export function signatureReason(message: string): SignatureReason | null {
+  if (/package is not signed/.test(message)) return 'unsigned';
+  if (/key this program does not trust/.test(message)) return 'unknown-key';
+  if (/signature does not match/.test(message)) return 'invalid';
+  return null;
+}
+
 // Exported for the EN/FR guardrail (tools/guardrail/check-i18n.mjs).
 export const STRINGS = {
   en: {
@@ -17,6 +27,12 @@ export const STRINGS = {
     altered: (path: string) =>
       `The file “${path}” failed its integrity check: the package has been altered or damaged. Ask for a fresh copy.`,
     cannotOpen: (e: string) => `Could not open the environment: ${e}`,
+    signature: (reason: SignatureReason): string =>
+      reason === 'unsigned'
+        ? 'This package has no Evactis signature, so it cannot be opened. Ask Evactis for a signed copy.'
+        : reason === 'unknown-key'
+          ? 'This package was not signed by Evactis, so it cannot be opened. Ask Evactis for a fresh copy.'
+          : 'This package’s signature does not match its contents: it has been altered. Ask Evactis for a fresh copy.',
     offline: 'Runs fully offline: nothing is sent anywhere.',
     demoEyebrow: 'EVACTIS 3DWORKFLOW demo',
     demoElsewhere: (host: string) => `This demo runs only at ${host}`,
@@ -35,6 +51,12 @@ export const STRINGS = {
     altered: (path: string) =>
       `Le fichier « ${path} » n’a pas passé le contrôle d’intégrité : le paquet a été modifié ou endommagé. Demandez-en une nouvelle copie.`,
     cannotOpen: (e: string) => `Impossible d’ouvrir l’environnement : ${e}`,
+    signature: (reason: SignatureReason): string =>
+      reason === 'unsigned'
+        ? 'Ce paquet ne porte pas la signature d’Evactis : il ne peut pas être ouvert. Demandez à Evactis une copie signée.'
+        : reason === 'unknown-key'
+          ? 'Ce paquet n’a pas été signé par Evactis : il ne peut pas être ouvert. Demandez-en une nouvelle copie à Evactis.'
+          : 'La signature de ce paquet ne correspond pas à son contenu : il a été modifié. Demandez-en une nouvelle copie à Evactis.',
     offline: 'Fonctionne entièrement hors ligne : rien n’est transmis.',
     demoEyebrow: 'Démo EVACTIS 3DWORKFLOW',
     demoElsewhere: (host: string) => `Cette démo ne fonctionne que sur ${host}`,

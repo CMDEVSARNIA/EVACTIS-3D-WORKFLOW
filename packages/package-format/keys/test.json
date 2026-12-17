@@ -1,0 +1,11 @@
+{
+  "comment": "TEST key for CI and development builds only. Its private half (test-signing-key.json, passphrase evactis-test-signing-key) is public in this repository, so release builds (EVX_RELEASE=1) never trust it.",
+  "keys": [
+    {
+      "id": "9cb3477f47bb3d1d",
+      "label": "TEST package key (CI and development only)",
+      "publicKey": "E3ma3NU3HyDQn4SsLdfIeLO1WIJ4Ee+3ADACnt8mHMU=",
+      "test": true
+    }
+  ]
+}

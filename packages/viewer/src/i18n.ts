@@ -68,6 +68,7 @@ export const UI = {
     madeWith: 'Made with EVACTIS 3DWORKFLOW by Evactis.',
     packageStamp: (kind: string, date: string, by: string) => `${kind}, made ${date} by ${by}.`,
     packageId: (id: string) => `Package check: ${id}`,
+    packageSigner: (label: string) => `Signed with: ${label}`,
     quickStart: 'Quick start guide (PDF)',
     packageKinds: {
       installer: 'Windows installer',
@@ -212,6 +213,7 @@ export const UI = {
     packageStamp: (kind: string, date: string, by: string) =>
       `${kind}, produit le ${date} par ${by}.`,
     packageId: (id: string) => `Contrôle du paquet : ${id}`,
+    packageSigner: (label: string) => `Signé avec : ${label}`,
     quickStart: 'Guide de démarrage rapide (PDF)',
     packageKinds: {
       installer: 'Programme d’installation Windows',

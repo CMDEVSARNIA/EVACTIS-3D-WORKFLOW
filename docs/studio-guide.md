@@ -66,8 +66,9 @@ Studio makes no network requests.
    at phone, tablet, desktop and kiosk sizes.
 9. **Package…** (top bar): choose the delivery form (installer, `.evx`, portable,
    intranet, browser folder, single file, SCORM), an optional passphrase (typed twice;
-   it cannot be recovered), kiosk mode and the folder. The dialog warns about unconfirmed
-   safety items and large single files.
+   it cannot be recovered), kiosk mode and the folder. Every package is signed: choose
+   Evactis's package key file and type its passphrase (asked each time, never saved;
+   ADR 0030). The dialog warns about unconfirmed safety items and large single files.
 
 **Undo/redo**: Ctrl+Z / Ctrl+Y. Studio saves automatically; **Versions** keeps snapshots
 (on open and every 10 minutes) you can restore.
@@ -169,7 +170,9 @@ ne sont jamais téléversés et Studio ne fait aucune requête réseau.
 9. **Empaqueter…** (barre du haut) : choisissez la forme de livraison (programme
    d’installation, `.evx`, portable, intranet, dossier navigateur, fichier unique, SCORM),
    une phrase de passe facultative (tapée deux fois; elle ne peut pas être récupérée), le
-   mode borne et le dossier. La fenêtre signale les éléments de sécurité non confirmés et
+   mode borne et le dossier. Chaque paquet est signé : choisissez le fichier de clé des
+   paquets d’Evactis et tapez sa phrase de passe (demandée à chaque fois, jamais
+   enregistrée; ADR 0030). La fenêtre signale les éléments de sécurité non confirmés et
    les fichiers uniques volumineux.
 
 **Annuler/rétablir** : Ctrl+Z / Ctrl+Y. Studio enregistre automatiquement; **Versions**

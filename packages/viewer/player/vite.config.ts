@@ -2,6 +2,7 @@ import { readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { cspPlugin } from '../../../tools/guardrail/csp.mjs';
+import { releaseKeys } from '../../../tools/release-keys.mjs';
 
 const out = resolve(__dirname, '../player-dist');
 
@@ -23,7 +24,7 @@ export default defineConfig({
   root: __dirname,
   base: './',
   publicDir: false,
-  plugins: [cspPlugin(), fileList()],
+  plugins: [releaseKeys(), cspPlugin(), fileList()],
   build: {
     target: 'es2022',
     outDir: out,

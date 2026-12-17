@@ -18,6 +18,9 @@ runs entirely on your computer or your organisation's network; nothing is sent a
   it is lost, ask for a new copy of the environment.
 - If the Viewer says a file **failed its integrity check**, the copy was damaged or
   altered: do not use it; get a fresh copy.
+- If it says the package **is not signed by Evactis** or its **signature does not match**,
+  it was not made by Evactis or was changed afterwards: do not use it; ask Evactis for a
+  fresh copy.
 
 ### Moving around
 
@@ -83,6 +86,9 @@ votre organisation; rien n’est transmis.
   elle est perdue, demandez une nouvelle copie de l’environnement.
 - Si le Viewer indique qu’un fichier **a échoué à la vérification d’intégrité**, la copie
   est endommagée ou modifiée : ne l’utilisez pas; obtenez-en une nouvelle.
+- S’il indique que le paquet **n’a pas été signé par Evactis** ou que sa **signature ne
+  correspond pas**, il ne vient pas d’Evactis ou a été modifié depuis : ne l’utilisez pas;
+  demandez-en une nouvelle copie à Evactis.
 
 ### Se déplacer
 

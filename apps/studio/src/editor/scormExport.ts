@@ -4,6 +4,7 @@
  * like every delivery package (integrity manifest, stamp, quick start, README).
  * Files are read through the media-scoped Rust command; nothing goes over a network.
  */
+import type { SigningKey } from '@evactis-3dworkflow/package-format';
 import { buildDelivery, type ScormVersion } from '@evactis-3dworkflow/packaging';
 import type { Environment } from '@evactis-3dworkflow/schema';
 import { api } from '../api.ts';
@@ -24,6 +25,7 @@ export async function playerFiles(): Promise<{ path: string; data: Uint8Array }[
 export async function buildScorm(
   env: Environment,
   version: ScormVersion,
+  signingKey: SigningKey,
   onProgress: (done: number, total: number) => void,
 ): Promise<Uint8Array> {
   const createdAt = new Date().toISOString();
@@ -37,6 +39,7 @@ export async function buildScorm(
       createdAt,
       readAsset: (p) => api.readMedia(p),
       quickStart: await quickStart(env, 'scorm', createdAt, false),
+      signingKey,
       player: await playerFiles(),
       scorm: { version },
       onProgress,

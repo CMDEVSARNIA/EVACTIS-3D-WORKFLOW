@@ -22,6 +22,10 @@ delivers. Details live in the linked documents; this page is the checklist.*
       `.evx`, uninstall ([windows-installers.md](windows-installers.md#what-ci-proves-every-push)
       covers the rest of the installer QA matrix in CI).
 - [ ] Reference-PC checks done ([performance.md](performance.md#checked-by-hand-on-reference-pcs-evactis)).
+- [ ] Evactis's package signing key exists (once; ADR 0030): `node tools/package-key.mjs
+      new --label "Evactis package key <year>" --out <removable media>` at the signing
+      station, its public entry committed to `packages/package-format/keys/release.json`.
+      A release build refuses to start without it.
 - [ ] WebView2 pin reviewed: `packaging/windows/webview2-pin.json` is the file you mean to
       ship (move it with `get-webview2.ps1 -UpdatePin` before the release commit, not
       after; [windows-installers.md](windows-installers.md#the-pinned-webview2-installer-adr-0023)).
@@ -32,10 +36,13 @@ Follow [windows-installers.md](windows-installers.md#fully-offline-build-and-sig
 [code-signing.md](code-signing.md#signing-a-release-fully-offline):
 
 - [ ] `scripts/windows/prepare-offline-build.ps1` on a connected machine, carried over on
-      removable media; then `scripts/windows/build-installers.ps1 -Offline` at the station
+      removable media; then `scripts/windows/build-installers.ps1 -Offline -Release` at the station
       with networking off and the USB token inserted (`EVX_SIGN_THUMBPRINT`). Every
       program is signed: Studio, Viewer, the Viewer inside Studio, FFmpeg, the installers.
-- [ ] Site Server standalone program: `node apps/site-server/scripts/sea.mjs --check`,
+- [ ] Site Server standalone program, as a release build (`EVX_RELEASE=1` for both
+      `pnpm --filter @evactis-3dworkflow/site-server build` and
+      `node apps/site-server/scripts/sea.mjs --check`; the release kit refuses one that
+      trusts the test package key),
       then `scripts/windows/sign.ps1` on `evactis-3dworkflow-site-server.exe`. Docker
       image: built where the pinned base image is available, exported with
       `docker save`.
@@ -88,6 +95,8 @@ Only a kit assembled from the signing station's files goes to a client.
 
 ## 5. Client deliveries (per facility)
 
-Delivery packages made in Studio are unsigned until they pass through the signing
-station (assumption 65): sign each per-facility setup there before it leaves Evactis,
-and give the package passphrase through a different channel than the package.
+Every package is signed with Evactis's package key in Studio's Package dialog (key file
+and passphrase asked each time; ADR 0030); only a release-built Studio and Viewer should
+make and open deliveries. Per-facility setups are not code-signed until they pass
+through the signing station (assumption 65): sign each one there before it leaves
+Evactis, and give the package passphrase through a different channel than the package.

@@ -9,6 +9,7 @@ import {
   IntegrityError,
   PackageReader,
   PassphraseError,
+  SignatureError,
   QUICK_START_NAME,
   type ReadStored,
 } from '@evactis-3dworkflow/package-format';
@@ -40,7 +41,13 @@ export interface OpenOptions {
   fullScreen?: ViewerOptions['fullScreen'];
 }
 
-export type OpenState = 'locked' | 'true' | 'integrity-error' | 'error' | 'demo-elsewhere';
+export type OpenState =
+  | 'locked'
+  | 'true'
+  | 'integrity-error'
+  | 'signature-error'
+  | 'error'
+  | 'demo-elsewhere';
 
 /** Marks progress on <body data-ready> (tests and smoke runs watch it). */
 const mark = (s: OpenState) => (document.body.dataset.ready = s);
@@ -59,8 +66,21 @@ export async function openPackage(o: OpenOptions): Promise<Viewer> {
     failure = e;
     window.viewer?.destroy();
     delete window.viewer;
-    showProblem(o.stage, e instanceof IntegrityError ? t.altered(e.path) : t.cannotOpen(String(e)));
-    mark(e instanceof IntegrityError ? 'integrity-error' : 'error');
+    showProblem(
+      o.stage,
+      e instanceof IntegrityError
+        ? t.altered(e.path)
+        : e instanceof SignatureError
+          ? t.signature(e.reason)
+          : t.cannotOpen(String(e)),
+    );
+    mark(
+      e instanceof IntegrityError
+        ? 'integrity-error'
+        : e instanceof SignatureError
+          ? 'signature-error'
+          : 'error',
+    );
   };
   try {
     const pkg = await PackageReader.open(o.read);
@@ -125,6 +145,7 @@ export async function openPackage(o: OpenOptions): Promise<Viewer> {
             createdAt: m.createdAt,
             producer: m.producer,
             digest: pkg.digest,
+            signer: pkg.signer.label,
             quickStart:
               !o.noQuickStart && m.files.some((f) => f.path === QUICK_START_NAME)
                 ? () => pkg.urlOfStored(QUICK_START_NAME)
@@ -160,5 +181,5 @@ function displayHost(hosts: string[]): string {
   return hosts[0]!.replace(/^www\./, '');
 }
 
-export { playerStrings, showProblem } from './ui.ts';
+export { playerStrings, showProblem, signatureReason } from './ui.ts';
 export type { Viewer };

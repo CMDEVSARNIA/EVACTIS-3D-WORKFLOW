@@ -1,0 +1,15 @@
+{
+  "format": "evactis-3dworkflow-package-key",
+  "version": 1,
+  "label": "TEST package key (CI and development only)",
+  "keyId": "9cb3477f47bb3d1d",
+  "publicKey": "E3ma3NU3HyDQn4SsLdfIeLO1WIJ4Ee+3ADACnt8mHMU=",
+  "kdf": {
+    "name": "Argon2id",
+    "memoryKiB": 1024,
+    "iterations": 1,
+    "parallelism": 1,
+    "salt": "dGVzdC1rZXktc2FsdA=="
+  },
+  "sealed": "CmjsS27e8yr5KYvew9hEhgDJdocmTSpRO9AB0+PLbhzu4Q7rjWoh5lwu2FBe6gQuhlDAJObDy7rXJyQe"
+}

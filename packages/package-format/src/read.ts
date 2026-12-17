@@ -14,6 +14,8 @@ import {
   type ManifestFile,
   type PackageManifest,
 } from './manifest.ts';
+import { SIGNATURE_PATH, verifySignature, type TrustedKey } from './sign.ts';
+import { TRUSTED_KEYS } from './trusted-keys.ts';
 
 /** Gets the stored bytes of a package file (fetch, a script chunk, an inline block…). */
 export type ReadStored = (path: string) => Promise<Uint8Array>;
@@ -61,19 +63,36 @@ export class PackageReader {
   readonly manifest: PackageManifest;
   /** Hex SHA-256 of the manifest itself, printed on the delivery note to compare. */
   readonly digest: string;
+  /** The trusted key that signed the manifest. */
+  readonly signer: TrustedKey;
   private read: ReadStored;
 
-  private constructor(manifest: PackageManifest, digest: string, read: ReadStored) {
+  private constructor(
+    manifest: PackageManifest,
+    digest: string,
+    signer: TrustedKey,
+    read: ReadStored,
+  ) {
     this.manifest = manifest;
     this.digest = digest;
+    this.signer = signer;
     this.read = read;
     this.files = new Map(manifest.files.map((f) => [f.path, f]));
   }
 
-  static async open(read: ReadStored): Promise<PackageReader> {
+  /**
+   * Reads the manifest and checks its signature (SignatureError if it is unsigned, signed
+   * with a key this build does not trust, or altered) before anything else is read.
+   */
+  static async open(
+    read: ReadStored,
+    opts: { trusted?: readonly TrustedKey[] } = {},
+  ): Promise<PackageReader> {
     const bytes = await read(MANIFEST_PATH);
+    const signature = await read(SIGNATURE_PATH).catch(() => null);
+    const signer = verifySignature(bytes, signature, opts.trusted ?? TRUSTED_KEYS);
     const manifest = parseManifest(new TextDecoder().decode(bytes));
-    return new PackageReader(manifest, await sha256Hex(bytes), read);
+    return new PackageReader(manifest, await sha256Hex(bytes), signer, read);
   }
 
   get encrypted(): boolean {

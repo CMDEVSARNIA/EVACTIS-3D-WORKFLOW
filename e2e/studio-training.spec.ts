@@ -151,7 +151,11 @@ test('builds, tests and exports a training module in Studio', async ({ page }) =
 
   // ---------------------------------------------------------------- SCORM export
   await page.getByLabel('SCORM version').selectOption('1.2');
-  await page.getByRole('button', { name: 'Export SCORM package…' }).click();
+  const exportScorm = page.getByRole('button', { name: 'Export SCORM package…' });
+  await expect(exportScorm).toBeDisabled();
+  await page.getByRole('button', { name: 'Choose the key file…' }).click();
+  await page.getByLabel('Key passphrase').fill('evactis-test-signing-key');
+  await exportScorm.click();
   await expect(page.getByTestId('scorm-exported')).toContainText(
     'SCORM package saved: /e2e/exports/Evactis Demo Centre-SCORM-1.2.zip',
     { timeout: 60_000 },

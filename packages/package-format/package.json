@@ -2,12 +2,13 @@
   "name": "@evactis-3dworkflow/package-format",
   "version": "0.1.0",
   "private": true,
-  "description": "EVACTIS 3DWORKFLOW delivery package format: integrity manifest (SHA-256) and passphrase encryption (Argon2id + AES-256-GCM). Shared by the packager and the packaged player; no network.",
+  "description": "EVACTIS 3DWORKFLOW delivery package format: integrity manifest (SHA-256) and passphrase encryption (Argon2id + AES-256-GCM), Ed25519 signatures. Shared by the packager and the packaged player; no network.",
   "license": "UNLICENSED",
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./test-key": "./src/test-key.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -15,6 +16,7 @@
   },
   "dependencies": {
     "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0"
   },
   "devDependencies": {

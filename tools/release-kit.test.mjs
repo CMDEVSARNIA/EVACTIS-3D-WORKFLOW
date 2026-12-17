@@ -35,6 +35,9 @@ function inputs() {
   ])
     for (const n of [exe, 'NOTICES.txt', 'NODE-LICENSE.txt']) put(join(d, n));
   put(o.sbom, '{}');
+  const release = JSON.stringify({ release: true, keys: [{ id: 'a1', label: 'Evactis' }] });
+  for (const d of [o.installers, o.siteWindows, o.siteLinux])
+    put(join(d, 'package-keys.json'), release);
   for (const d of [
     'release-notes.md',
     'it-deployment.md',
@@ -94,6 +97,17 @@ test('a release build has no test banner and keeps the Docker archive', async ()
     readFileSync(join(kit, 'SHA256SUMS.txt'), 'utf8'),
     /site-server\/docker\/image\.tar\.gz/,
   );
+});
+
+test('a delivery kit refuses programs that trust the test package key', async () => {
+  const o = inputs();
+  put(
+    join(o.siteLinux, 'package-keys.json'),
+    JSON.stringify({ release: false, keys: [{ id: 't', label: 'TEST', test: true }] }),
+  );
+  await assert.rejects(buildKit(o), /site-linux[/\\]package-keys\.json: not a release build/);
+  // A test-signed CI kit is allowed to (it says so on its README).
+  await buildKit({ ...o, testSigned: true });
 });
 
 test('refuses a missing item, a stray version or an existing kit', async () => {

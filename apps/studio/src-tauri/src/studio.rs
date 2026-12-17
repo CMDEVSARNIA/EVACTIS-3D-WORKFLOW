@@ -63,6 +63,7 @@ pub const COMMANDS: &[&str] = &[
     "project_share",
     "merge_open",
     "merge_media",
+    "pick_signing_key",
 ];
 
 pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
@@ -99,6 +100,7 @@ pub fn handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static 
         project_share,
         merge_open,
         merge_media,
+        pick_signing_key,
     ]
 }
 
@@ -476,6 +478,40 @@ async fn pick_save(
         state.export_files.lock().unwrap().insert(p.clone());
     }
     Ok(picked.map(path_string))
+}
+
+/// A package signing key file, picked for one packaging run (ADR 0030): its text (the
+/// private key sealed with a passphrase, opened in the page) and name. The path is not
+/// kept, so Studio never remembers where the key is.
+#[derive(Serialize)]
+struct KeyFileText {
+    name: String,
+    text: String,
+}
+
+#[tauri::command]
+async fn pick_signing_key(
+    window: WebviewWindow,
+    title: String,
+    filter: String,
+) -> Result<Option<KeyFileText>, CommandError> {
+    let Some(h) = rfd::AsyncFileDialog::new()
+        .set_parent(&window)
+        .set_title(title)
+        .add_filter(filter, &["evxkey", "json"])
+        .pick_file()
+        .await
+    else {
+        return Ok(None);
+    };
+    let path = h.path();
+    let too_big = || CommandError::new("invalid", "this is not a package signing key");
+    if path.metadata().map(|m| m.len() > 64 * 1024).unwrap_or(true) {
+        return Err(too_big());
+    }
+    let text = std::fs::read_to_string(path).map_err(|_| too_big())?;
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    Ok(Some(KeyFileText { name, text }))
 }
 
 /// Folder dialog for a multi-file export (one PDF per floor and posting).

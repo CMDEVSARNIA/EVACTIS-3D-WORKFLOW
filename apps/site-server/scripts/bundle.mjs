@@ -6,6 +6,7 @@
  * licence of every third-party package that ended up in the bundle.
  */
 import { build } from 'esbuild';
+import { releaseKeysEsbuild } from '../../../tools/release-keys.mjs';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,7 @@ const result = await build({
   legalComments: 'none',
   metafile: true,
   logLevel: 'warning',
+  plugins: [releaseKeysEsbuild],
 });
 
 /** The package.json directory a bundled file belongs to. */

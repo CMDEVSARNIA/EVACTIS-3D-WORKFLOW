@@ -11,7 +11,7 @@ import {
   SINGLE_FILE_WARN_BYTES,
   type ScormVersion,
 } from '@evactis-3dworkflow/packaging';
-import type { PackageKind } from '@evactis-3dworkflow/package-format';
+import type { PackageKind, SigningKey } from '@evactis-3dworkflow/package-format';
 import type { Environment } from '@evactis-3dworkflow/schema';
 import type { PackageTools, StudioApi } from '../api.ts';
 import { PRODUCER, quickStart } from './deliveryAssets.ts';
@@ -86,6 +86,8 @@ export interface MakeOptions {
   /** A folder picked for export in this session. */
   dir: string;
   passphrase?: string;
+  /** Evactis's package key, opened for this package (ADR 0030). */
+  signingKey: SigningKey;
   kiosk: boolean;
   scormVersion: ScormVersion;
   tools: PackageTools;
@@ -121,6 +123,7 @@ export async function makePackage(api: StudioApi, o: MakeOptions): Promise<strin
         name,
         createdAt,
         passphrase: o.passphrase,
+        signingKey: o.signingKey,
         kiosk: o.kiosk,
         readAsset: (p) => api.readMedia(p),
         quickStart: await quickStart(o.env, kind, createdAt, !!o.passphrase),

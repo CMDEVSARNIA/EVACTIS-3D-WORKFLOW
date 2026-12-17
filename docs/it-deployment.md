@@ -118,8 +118,9 @@ your own Windows Update / WSUS policy.
 
 Evactis prepares each facility's environment in Studio and delivers it in one of these
 forms (ADR 0018). All of them work with no network connection; every file is checked
-against an SHA-256 manifest before use, and encrypted ones ask for a passphrase that
-travels separately.
+against an SHA-256 manifest before use, the manifest carries Evactis's signature, which
+the Viewer checks against the key built into it (ADR 0030), and encrypted ones ask for a
+passphrase that travels separately.
 
 | Form | How it is opened | IT notes |
 | --- | --- | --- |
@@ -164,6 +165,7 @@ alone, including placing scenes, hotspots and equipment in Studio.
 | --- | --- |
 | Blank window | WebView2 Runtime present (`Apps & features` → "Microsoft Edge WebView2 Runtime"); for portable viewers, a fixed runtime in `webview2\` beside the program |
 | "This environment failed its integrity check" | The package was altered or damaged in transit; copy it again from the original medium |
+| "…not signed by Evactis" / "…signature does not match its contents" | The package did not come from Evactis or was changed after it was made; do not use it, ask Evactis for a fresh copy |
 | Studio import: "Windows kept the new files busy" | Another program held the new files open past Studio's retries (about 6 s): an antivirus scan, the search indexer or a sync app. Keep projects out of OneDrive-synced folders (Documents is often one) — that also keeps facility media off Microsoft's cloud — and allow Studio in Windows Security › Ransomware protection if Controlled folder access is on |
 | Passphrase refused | The passphrase is case-sensitive; it cannot be recovered (ask Evactis for a new package) |
 | Self-test | `EVACTIS-3DWORKFLOW-Viewer.exe --smoke-test report.json` writes what the program checked (including that no network request was made) |

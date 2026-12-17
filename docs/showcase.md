@@ -46,6 +46,13 @@ runs only at evactis.ca". That is a deterrent against casual copying, not protec
 the files are public. To try the folder on another server, build it without
 `--web-demo` (as the e2e fixture does).
 
+Like every package it is signed (ADR 0030). Until Evactis has made its package key, the
+build is signed with the repository's test key and its player (a development build)
+trusts that key. Once the key exists, build the player as a release
+(`EVX_RELEASE=1 pnpm --filter @evactis-3dworkflow/viewer build`) and add
+`--sign-key <Evactis key file>` to the `website` script's packaging step, so the public
+demo is signed by Evactis and its player trusts nothing else.
+
 To only render (for example to open it in Studio's preview or the Viewer demo page):
 `pnpm --filter @evactis-3dworkflow/showcase render` (into `packages/showcase/dist/`).
 

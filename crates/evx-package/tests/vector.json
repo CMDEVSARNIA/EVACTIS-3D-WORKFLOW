@@ -11,5 +11,12 @@
   "name": "content/000001.bin",
   "nonce": "bm9uY2UtMTJieXRl",
   "plain": "{\"id\":\"riverside\",\"title\":{\"fr\":\"Hôpital\"}}",
-  "blob": "6e6f6e63652d31326279746571f9e0430b73d0163423e9ab874c6d2948aa97f2a5748b80f15d8f9c4d738b538efe78418d034a943e6a189150b7a5afe5c23d51970707a36396d14c"
+  "blob": "6e6f6e63652d31326279746571f9e0430b73d0163423e9ab874c6d2948aa97f2a5748b80f15d8f9c4d738b538efe78418d034a943e6a189150b7a5afe5c23d51970707a36396d14c",
+  "signing": {
+    "seed": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+    "publicKey": "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=",
+    "keyId": "65b60673d6ed884b",
+    "manifest": "{\"format\":\"evactis-3dworkflow-package\",\"formatVersion\":1}\n",
+    "signature": "O9YmUamWcCljnZzRv/fD+zc/ftp5OkDXl0/C9W90Co6D8L1V5z9TgS/fZZEcputf1JUCbxAgJOW9FC0Ff5cMAQ=="
+  }
 }

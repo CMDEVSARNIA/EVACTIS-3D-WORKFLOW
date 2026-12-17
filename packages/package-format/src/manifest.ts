@@ -5,6 +5,7 @@
  * any file the manifest does not list.
  */
 import type { KdfParams } from './crypto.ts';
+import { SIGNATURE_PATH } from './sign.ts';
 
 export const MANIFEST_PATH = 'evx-manifest.json';
 export const FORMAT = 'evactis-3dworkflow-package';
@@ -98,6 +99,7 @@ export function parseManifest(text: string): PackageManifest {
       typeof f?.path !== 'string' ||
       !SAFE_PATH.test(f.path) ||
       f.path === MANIFEST_PATH ||
+      f.path === SIGNATURE_PATH ||
       !Number.isSafeInteger(f.size) ||
       f.size < 0 ||
       !/^[0-9a-f]{64}$/.test(f.sha256) ||

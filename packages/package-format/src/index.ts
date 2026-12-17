@@ -37,3 +37,20 @@ export {
   ReadError,
   type ReadStored,
 } from './read.ts';
+export {
+  createKeyFile,
+  KEY_FILE_FORMAT,
+  keyIdOf,
+  KeyPassphraseError,
+  openKeyFile,
+  parseKeyFile,
+  SIGNATURE_FORMAT,
+  SIGNATURE_PATH,
+  SignatureError,
+  verifySignature,
+  type KeyFile,
+  type PackageSignature,
+  type SigningKey,
+  type TrustedKey,
+} from './sign.ts';
+export { TRUSTED_KEYS } from './trusted-keys.ts';

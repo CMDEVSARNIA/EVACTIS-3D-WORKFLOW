@@ -8,9 +8,12 @@
  *   node e2e/fixtures/packages.mjs [out-dir]   (default target/e2e-packages)
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createKeyFile } from '../../packages/package-format/src/index.ts';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const out = resolve(repo, process.argv[2] ?? 'target/e2e-packages');
@@ -45,6 +48,41 @@ for (const [kind, name] of [
 // test server's own host (opens, with the demo mark).
 make('intranet', 'demo-elsewhere', false, ['--web-demo', 'evactis.ca,www.evactis.ca']);
 make('intranet', 'demo-here', false, ['--web-demo', '127.0.0.1']);
+
+// Signatures (ADR 0030). Signed with a key the player does not trust (not Evactis's):
+const keyDir = mkdtempSync(join(tmpdir(), 'evx-foreign-key-'));
+const light = {
+  name: 'Argon2id',
+  memoryKiB: 1024,
+  iterations: 1,
+  parallelism: 1,
+  salt: 'AAAAAAAAAAA=',
+};
+const foreign = await createKeyFile('Someone else', 'someone-else-key', light);
+writeFileSync(join(keyDir, 'foreign.json'), JSON.stringify(foreign.file));
+process.env.EVX_SIGNING_PASSPHRASE = 'someone-else-key';
+make('intranet', 'intranet-foreign', false, ['--sign-key', join(keyDir, 'foreign.json')]);
+delete process.env.EVX_SIGNING_PASSPHRASE;
+rmSync(keyDir, { recursive: true, force: true });
+// Unsigned: the signature removed.
+cpSync(join(out, 'intranet'), join(out, 'intranet-unsigned'), { recursive: true });
+unlinkSync(join(out, 'intranet-unsigned/evx-manifest.sig'));
+// Forged: the environment edited and its hash in the manifest updated to match, as anyone
+// could do; only the signature (made over the original manifest) gives it away.
+cpSync(join(out, 'intranet'), join(out, 'intranet-forged'), { recursive: true });
+{
+  const dir = join(out, 'intranet-forged');
+  const env = readFileSync(join(dir, 'environment.json'), 'utf8').replace(
+    'Evactis Demo Centre',
+    'Evactis Demo Centre (edited)',
+  );
+  writeFileSync(join(dir, 'environment.json'), env);
+  const m = JSON.parse(readFileSync(join(dir, 'evx-manifest.json'), 'utf8'));
+  const f = m.files.find((x) => x.path === 'environment.json');
+  f.size = Buffer.byteLength(env);
+  f.sha256 = createHash('sha256').update(env).digest('hex');
+  writeFileSync(join(dir, 'evx-manifest.json'), JSON.stringify(m, null, 2) + '\n');
+}
 
 /** Flips one byte in the middle of a file (an altered or damaged copy). */
 const alter = (file) => {

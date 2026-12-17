@@ -18,8 +18,14 @@
 
   Signing: set EVX_SIGN_THUMBPRINT (USB token / certificate store) or EVX_SIGN_PFX;
   without either, the installers are built unsigned.
+
+.PARAMETER Release
+  A delivery build (signing station): the programs trust only Evactis's package keys
+  (packages/package-format/keys/release.json), never the CI test key (ADR 0030). Fails
+  while no Evactis key is listed. package-keys.json in the output folder records what
+  the build trusts; tools/release-kit.mjs checks it.
 #>
-param([string]$OutDir = 'out\installers', [string]$WebView2FixedRuntime, [switch]$Offline)
+param([string]$OutDir = 'out\installers', [string]$WebView2FixedRuntime, [switch]$Offline, [switch]$Release)
 $ErrorActionPreference = 'Stop'
 $repo = Resolve-Path "$PSScriptRoot\..\.."
 $sign = Join-Path $repo 'scripts\windows\sign.ps1'
@@ -36,6 +42,7 @@ if ($Offline) {
   Write-Host 'Offline build: network access disabled for the toolchain.'
 }
 $env:TURBO_TELEMETRY_DISABLED = '1'
+if ($Release) { $env:EVX_RELEASE = '1' } else { Remove-Item Env:\EVX_RELEASE -ErrorAction SilentlyContinue }
 
 # WebView2 offline installer, embedded by our NSIS/WiX templates (ADR 0003). Downloaded
 # once when online; -Offline only verifies the staged copy. The name must start with
@@ -172,4 +179,6 @@ if ($signing) {
   if ($LASTEXITCODE -ne 0) { throw 'Signing the combined setup failed' }
 }
 
+node (Join-Path $repo 'tools\release-keys.mjs') --marker (Join-Path $repo $OutDir)
+if ($LASTEXITCODE -ne 0) { throw 'Writing package-keys.json failed' }
 Get-ChildItem (Join-Path $repo $OutDir) | Format-Table Name, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } }

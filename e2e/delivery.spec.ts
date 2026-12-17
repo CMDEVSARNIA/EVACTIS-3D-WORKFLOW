@@ -69,6 +69,7 @@ async function tour(page: Page, kind: string) {
   await expect(info).toContainText('Nothing is sent anywhere');
   await expect(info).toContainText(`${kind}, made `);
   await expect(info).toContainText(/Package check: [0-9a-f]{16}/);
+  await expect(info).toContainText('Signed with: TEST package key (CI and development only)');
   await expect(info.getByRole('link', { name: 'Quick start guide (PDF)' })).toBeVisible();
 }
 
@@ -176,6 +177,29 @@ test('an altered file fails the integrity check and stops the environment', asyn
   await ready(page, 'integrity-error');
   await expect(page.getByRole('alert')).toContainText(`“${tile}” failed its integrity check`);
   await expect(page.locator('.evx-viewer')).toHaveCount(0);
+});
+
+test('an unsigned, forged or foreign-signed package is refused before anything loads', async ({
+  page,
+}) => {
+  for (const [name, message] of [
+    ['intranet-unsigned', 'This package has no Evactis signature'],
+    // Its manifest was updated to match the edited environment: only the signature tells.
+    ['intranet-forged', 'signature does not match its contents: it has been altered'],
+    ['intranet-foreign', 'This package was not signed by Evactis'],
+  ] as const) {
+    const read: string[] = [];
+    page.on('request', (r) => read.push(new URL(r.url()).pathname));
+    await page.goto(`${SERVED}/${name}/index.html`);
+    await ready(page, 'signature-error');
+    await expect(page.getByRole('alert'), name).toContainText(message);
+    await expect(page.locator('.evx-viewer')).toHaveCount(0);
+    expect(
+      read.filter((p) => /environment\.json|\/media\//.test(p)),
+      name,
+    ).toEqual([]);
+    page.removeAllListeners('request');
+  }
 });
 
 test('a web demo opens only at its own site, marked as a demo and without a stamp', async ({

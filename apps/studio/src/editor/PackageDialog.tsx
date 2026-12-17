@@ -20,6 +20,7 @@ import {
   SINGLE_FILE_WARN_BYTES,
   unconfirmedSafety,
 } from './packageDelivery.ts';
+import { SigningKeyField, useSigningKey } from './SigningKeyField.tsx';
 
 const MIN_PASSPHRASE = 8;
 
@@ -42,6 +43,7 @@ export function PackageDialog({ t, lang, env }: { t: Strings; lang: Lang; env: E
   const [progress, setProgress] = useState<{ text: string; ratio: number } | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const key = useSigningKey(t);
 
   const facility = localize(env.facility.name, lang) || localize(env.title, lang);
   useEffect(() => {
@@ -74,7 +76,14 @@ export function PackageDialog({ t, lang, env }: { t: Strings; lang: Lang; env: E
   const cleanName = safeName(name);
   const busy = progress !== null;
   const ready =
-    !!tools && !missing && !!dir && !!name.trim() && !passProblem && (!tooLarge || anyway) && !busy;
+    !!tools &&
+    !missing &&
+    !!dir &&
+    !!name.trim() &&
+    !passProblem &&
+    key.ready &&
+    (!tooLarge || anyway) &&
+    !busy;
   const unconfirmed = unconfirmedSafety(env);
 
   async function chooseFolder() {
@@ -88,8 +97,10 @@ export function PackageDialog({ t, lang, env }: { t: Strings; lang: Lang; env: E
     setDone(null);
     setProgress({ text: p.steps.files(0, 0), ratio: 0 });
     try {
+      const signingKey = await key.open();
       const path = await makePackage(api, {
         env,
+        signingKey,
         kind,
         name: cleanName,
         dir,
@@ -303,6 +314,8 @@ export function PackageDialog({ t, lang, env }: { t: Strings; lang: Lang; env: E
                 )}
               </div>
             )}
+
+            <SigningKeyField t={t} state={key} disabled={busy} />
 
             <div className="grid gap-2 text-sm">
               <span className="font-semibold">{p.folder}</span>

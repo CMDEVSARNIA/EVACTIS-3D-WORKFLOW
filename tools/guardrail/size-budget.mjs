@@ -27,7 +27,8 @@ const BUDGETS = [
   ['packages/viewer/player-dist/splat.js', 6],
   // The apps' own code.
   ['apps/studio/dist/assets/index-*.js', 220],
-  ['apps/viewer-desktop/dist/assets/index-*.js', 95],
+  // Signature checking (ADR 0030, @noble/curves) added ~19 KB in 2026-12.
+  ['apps/viewer-desktop/dist/assets/index-*.js', 110],
   ['apps/site-server/dist/web/assets/view-*.js', 260],
 ];
 

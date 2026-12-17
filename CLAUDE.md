@@ -52,7 +52,7 @@ makes network calls at runtime.
 | `packages/schema` | Environment document: Zod schema, `schemaVersion`, migrations, reference checks, i18n helpers. |
 | `packages/brand` | Tokens, logo/lockups, icons, button/marker/sign components, fonts, brand sheet, asset generator. |
 | `packages/viewer` | 3DWORKFLOW Viewer core: `createViewer()`, tiles, controls, transitions, actions, hotspots, skin chrome. Demo page in `demo/` (`?kiosk`, `?no-skin`, `?bg=`); packaged player in `player/` (→ `player-dist/`, used by packages). |
-| `packages/package-format` | Delivery package format: integrity manifest (SHA-256), Argon2id + AES-256-GCM encryption, `PackageReader` (verify, unlock, decrypt in memory). Mirrored in Rust by `crates/evx-package`. |
+| `packages/package-format` | Delivery package format: integrity manifest (SHA-256), Ed25519 manifest signature and trusted keys (`keys/`, ADR 0030), Argon2id + AES-256-GCM encryption, `PackageReader` (verify, unlock, decrypt in memory). Mirrored in Rust by `crates/evx-package`. |
 | `packages/packaging` | Delivery packages (`buildDelivery`): installer (NSIS script), `.evx`, portable, intranet, browser folder, single HTML file, SCORM 1.2/2004; README, streamed ZIP writer, asset listing. CLI: `tools/package.mjs`. |
 | `packages/print` | Evacuation plan PDFs (letter/tabloid, bilingual, "You are here") and equipment register (CSV/XLSX/PDF); quick-start, certificate and the Windows installation guide (EN/FR, `tools/install-guide.mjs`, in the release kit); pdf-lib, no network. |
 | `packages/demo-facility` | Seeded demo facility: procedural panoramas + tiles + validated environment (`pnpm build` renders it); Phase 6 media (HDR office, alarm, photos, PDF; WebM videos from `scripts/video.ts`). |
@@ -450,9 +450,12 @@ makes network calls at runtime.
 80. **The Site Server runs unattended on Windows as a scheduled task** (LOCAL SERVICE,
     starts at boot, restarts on failure), not a Windows service (ADR 0020).
 81. **Plain LDAP without StartTLS is refused** unless `allowPlainLdap` is set.
-82. **Package manifests are not signed** (integrity, not authenticity, of a whole
-    package); signing would need an Evactis key in Studio (`docs/security-review.md`).
-    *Evactis to decide.*
+82. **Package manifests are signed** (Evactis, 2026-12-17; ADR 0030): Ed25519 over the
+    manifest's bytes (`evx-manifest.sig`); every reader refuses unsigned, re-signed or
+    edited packages. The private key is a passphrase-sealed file Evactis keeps offline
+    (`tools/package-key.mjs`), asked for on every packaging run; release builds
+    (`EVX_RELEASE=1`, `-Release`) trust only `keys/release.json`; CI and development trust
+    the repository's test key. *Evactis to make its key before the first release.*
 83. **The CI bug scanner sends source code (never facility data) to Anthropic**; it is
     opt-in (repository secret), read and report only, and outside every shipped product
     (ADR 0021). *Evactis to confirm source review in Anthropic's cloud is acceptable.*

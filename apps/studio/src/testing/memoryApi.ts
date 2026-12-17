@@ -8,6 +8,7 @@
  * them in `./project/fixtures.json`. "Importing" one here reveals that record, so the
  * Viewer in the preview loads tiles Studio really made.
  */
+import { TEST_KEY_FILE } from '@evactis-3dworkflow/package-format/test-key';
 import type {
   AssetRecord,
   CopyEvent,
@@ -227,6 +228,8 @@ export const memoryApi: StudioApi = {
   readMedia: async (path) => new Uint8Array(await (await fetch(`./${ROOT}/${path}`)).arrayBuffer()),
   pickSave: async (_title, defaultName) => `/e2e/exports/${defaultName}`,
   pickExportFolder: async () => '/e2e/exports',
+  // The repository's TEST package key (public; only development and CI builds trust it).
+  pickSigningKey: async () => ({ name: 'test-signing-key.json', text: TEST_KEY_FILE }),
   writeExport: async (path, bytes) => {
     state.exports.set(path, bytes);
     return path;

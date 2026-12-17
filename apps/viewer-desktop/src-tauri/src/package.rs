@@ -88,13 +88,18 @@ fn viewer_package(
     Ok(Some(opened))
 }
 
-/// The stored bytes of one package file (checked again); the manifest by its own name.
+/// The stored bytes of one package file (checked again); the manifest and its signature
+/// by their own names.
 #[tauri::command]
 fn package_read(state: State<'_, Viewer>, path: String) -> Result<Response, String> {
     let mut guard = state.package.lock().unwrap();
     let pkg = guard.as_mut().ok_or("no package is open")?;
-    let data = if path == evx_package::MANIFEST_PATH { pkg.manifest_bytes() } else { pkg.stored(&path) }
-        .map_err(|e| e.to_string())?;
+    let data = match path.as_str() {
+        evx_package::MANIFEST_PATH => pkg.manifest_bytes(),
+        evx_package::SIGNATURE_PATH => Ok(pkg.signature_bytes()),
+        _ => pkg.stored(&path),
+    }
+    .map_err(|e| e.to_string())?;
     Ok(Response::new(data))
 }
 

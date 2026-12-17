@@ -18,6 +18,9 @@
  *     --kiosk       kiosk deployment
  *     --web-demo    intranet: the website's public demo, opened only at these comma-separated
  *                   host names (no README, quick start or producer stamp; ADR 0029)
+ *     --sign-key    Evactis's package key file (ADR 0030); its passphrase is asked for, or
+ *                   taken from EVX_SIGNING_PASSPHRASE. Without it the package is signed
+ *                   with the TEST key, which only development and CI builds trust.
  */
 import { execFileSync } from 'node:child_process';
 import {
@@ -33,6 +36,9 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { localize, parseEnvironment } from '../packages/schema/dist/index.js';
 import { buildDelivery, safeName, WEBVIEW2_INSTALLER } from '../packages/packaging/src/index.ts';
+import { openKeyFile } from '../packages/package-format/src/index.ts';
+import { testSigningKey } from '../packages/package-format/src/test-key.ts';
+import { askPassphrase } from './passphrase.mjs';
 import { quickStartPdf } from '../packages/print/src/index.ts';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,6 +55,7 @@ const { values: a } = parseArgs({
     scorm: { type: 'string', default: '2004' },
     kiosk: { type: 'boolean', default: false },
     'web-demo': { type: 'string' },
+    'sign-key': { type: 'string' },
     'created-at': { type: 'string' },
   },
 });
@@ -121,6 +128,17 @@ for (const [need, dir] of [
     process.exit(2);
   }
 
+const signingKey = a['sign-key']
+  ? await openKeyFile(
+      readFileSync(resolve(a['sign-key']), 'utf8'),
+      await askPassphrase('Passphrase of the package key: '),
+    )
+  : await testSigningKey();
+if (!a['sign-key'])
+  console.error(
+    'Signed with the TEST package key: only development and CI builds open it. Use --sign-key for a delivery.',
+  );
+
 const started = Date.now();
 const result = await buildDelivery(
   {
@@ -132,6 +150,7 @@ const result = await buildDelivery(
     readAsset: async (p) => bytes(join(envDir, ...p.split('/'))),
     quickStart,
     passphrase: a.passphrase,
+    signingKey,
     kiosk: a.kiosk,
     webDemo: a['web-demo'] ? { hosts: a['web-demo'].split(',').map((h) => h.trim()) } : undefined,
     player: needsPlayer ? dirFiles(playerDir) : undefined,
@@ -173,6 +192,7 @@ console.log(
     {
       kind: a.kind,
       encrypted: result.manifest.encryption !== null,
+      signedWith: `${signingKey.label} (${signingKey.keyId})`,
       createdAt,
       files: result.manifest.files.length,
       megabytes: Math.round(result.bytes / 1e5) / 10,

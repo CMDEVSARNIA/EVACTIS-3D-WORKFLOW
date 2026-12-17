@@ -43,6 +43,10 @@ node "$repo/tools/package.mjs" --kind portable --out "$out/packages" --name port
   --viewer "$viewer" >/dev/null
 chmod +x "$out/packages/portable/EVACTIS-3DWORKFLOW-Viewer.exe"
 node "$repo/tools/smoke/alter-package.mjs" "$out/packages/demo.evx" "$out/packages/demo-altered.evx"
+# Signed with a key the Viewer does not trust (ADR 0030): refused before anything is read.
+node "$repo/tools/smoke/foreign-key.mjs" "$out/foreign-key.json"
+EVX_SIGNING_PASSPHRASE='someone-else-key' node "$repo/tools/package.mjs" --kind evx \
+  --out "$out/packages" --name demo-foreign --sign-key "$out/foreign-key.json" >/dev/null
 
 Xvfb "$display" -screen 0 1440x900x24 -nolisten tcp >/dev/null 2>&1 &
 xvfb=$!
@@ -88,6 +92,8 @@ run viewer-evx-wrong-passphrase "$viewer" --smoke-test "$out/viewer-evx-wrong-pa
   --smoke-passphrase "wrong $pass" "$out/packages/demo-encrypted.evx"
 run viewer-evx-altered "$viewer" --smoke-test "$out/viewer-evx-altered.json" \
   "$out/packages/demo-altered.evx"
+run viewer-evx-foreign "$viewer" --smoke-test "$out/viewer-evx-foreign.json" \
+  "$out/packages/demo-foreign.evx"
 run viewer-portable "$out/packages/portable/EVACTIS-3DWORKFLOW-Viewer.exe" \
   --smoke-test "$out/viewer-portable.json"
 rmdir "$out/shots" 2>/dev/null || true
@@ -98,4 +104,5 @@ node "$repo/tools/smoke/check-reports.mjs" \
   "$out/viewer-evx.json=environment" "$out/viewer-evx-encrypted.json=environment" \
   "$out/viewer-portable.json=environment" \
   "$out/viewer-evx-wrong-passphrase.json=refused:passphrase was refused" \
-  "$out/viewer-evx-altered.json=refused:failed its integrity check"
+  "$out/viewer-evx-altered.json=refused:failed its integrity check" \
+  "$out/viewer-evx-foreign.json=refused:key this program does not trust"

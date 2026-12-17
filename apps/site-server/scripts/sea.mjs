@@ -31,6 +31,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { inject } from 'postject';
+import { writeMarker } from '../../../tools/release-keys.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { values } = parseArgs({
@@ -109,6 +110,8 @@ try {
 }
 
 copyFileSync(join(root, 'dist/NOTICES.txt'), join(out, 'NOTICES.txt'));
+// What the bundle trusts to sign packages (checked by tools/release-kit.mjs; ADR 0030).
+writeMarker(out);
 const nodeLicense = [
   join(dirname(process.execPath), 'LICENSE'),
   join(dirname(process.execPath), '..', 'LICENSE'),

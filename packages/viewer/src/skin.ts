@@ -30,6 +30,8 @@ export interface PackageInfo {
   producer: string;
   /** Hex SHA-256 of the package manifest. */
   digest: string;
+  /** Who signed the manifest (the trusted key's label; ADR 0030). */
+  signer?: string;
   /** A URL for the package's quick-start PDF. */
   quickStart?: () => Promise<string>;
 }
@@ -660,6 +662,11 @@ export class SkinChrome {
       // The start of the manifest's SHA-256: matches the delivery note if nothing changed.
       id.textContent = t.packageId(pkg.digest.slice(0, 16));
       nodes.push(stamp, id);
+      if (pkg.signer) {
+        const signed = el('p', 'evx-skin__made');
+        signed.textContent = t.packageSigner(pkg.signer);
+        nodes.push(signed);
+      }
       if (pkg.quickStart) {
         const a = el('a', 'evx-cta evx-cta--ghost');
         a.textContent = t.quickStart;

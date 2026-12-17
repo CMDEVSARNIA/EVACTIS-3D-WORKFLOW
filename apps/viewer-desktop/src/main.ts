@@ -6,7 +6,12 @@ import '@evactis-3dworkflow/viewer/player.css';
 import './style.css';
 import { buttonHtml } from '@evactis-3dworkflow/brand';
 import lockupUrl from '@evactis-3dworkflow/brand/product-lockup-plate.svg?url';
-import { openPackage, playerStrings, showProblem } from '@evactis-3dworkflow/viewer/open-package';
+import {
+  openPackage,
+  playerStrings,
+  showProblem,
+  signatureReason,
+} from '@evactis-3dworkflow/viewer/open-package';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { STRINGS, detectLang, type Lang } from './i18n.ts';
 import {
@@ -109,8 +114,16 @@ async function show(path: string | null, info: AppInfo | null): Promise<string[]
     const message = String(e);
     const t = playerStrings(lang);
     const altered = /"(.+)" failed its integrity check/.exec(message);
-    showProblem(stage(), altered ? t.altered(altered[1]!) : t.cannotOpen(message));
-    document.body.dataset.ready = altered ? 'integrity-error' : 'error';
+    const unsigned = signatureReason(message);
+    showProblem(
+      stage(),
+      altered ? t.altered(altered[1]!) : unsigned ? t.signature(unsigned) : t.cannotOpen(message),
+    );
+    document.body.dataset.ready = altered
+      ? 'integrity-error'
+      : unsigned
+        ? 'signature-error'
+        : 'error';
     throw new Error(message);
   }
   if (!opened) return null;

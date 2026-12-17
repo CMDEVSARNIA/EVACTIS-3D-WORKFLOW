@@ -20,6 +20,7 @@ import { describeError } from '../format.ts';
 import type { Lang, Strings } from '../i18n.ts';
 import { Preview } from './Preview.tsx';
 import { buildScorm } from './scormExport.ts';
+import { SigningKeyField, useSigningKey } from './SigningKeyField.tsx';
 import type { DocumentState, DocumentStore } from './store.ts';
 import * as tr from './trainingOps.ts';
 import { refusal } from './useDocument.ts';
@@ -137,6 +138,7 @@ export function TrainingEditor({
   const [placing, setPlacing] = useState(false);
   const [testing, setTesting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const key = useSigningKey(t);
   const [version, setVersion] = useState<ScormVersion>('2004');
   const [exporting, setExporting] = useState<string | null>(null);
   const [exported, setExported] = useState<string | null>(null);
@@ -174,12 +176,21 @@ export function TrainingEditor({
   async function exportScorm() {
     setProblem(null);
     setExported(null);
+    let signingKey;
+    try {
+      signingKey = await key.open();
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : String(err));
+      return;
+    }
     const name = `${project.name.replace(/[\\/:*?"<>|]+/g, '-')}-SCORM-${version}.zip`;
     const path = await api.pickSave(k.exportTitle, name, k.scormFilter, 'zip');
     if (!path) return;
     try {
       setExporting(k.exporting(0, 0));
-      const bytes = await buildScorm(env, version, (d, n) => setExporting(k.exporting(d, n)));
+      const bytes = await buildScorm(env, version, signingKey, (d, n) =>
+        setExporting(k.exporting(d, n)),
+      );
       setExported(k.exported(await api.writeExport(path, bytes)));
     } catch (err) {
       setProblem(describeError(t, err));
@@ -245,10 +256,11 @@ export function TrainingEditor({
             </select>
           )}
         </Field>
+        <SigningKeyField t={t} state={key} disabled={exporting !== null} />
         <button
           type="button"
           className="evx-cta evx-cta--ghost evx-cta--small"
-          disabled={!env.modules.length || exporting !== null}
+          disabled={!env.modules.length || exporting !== null || !key.ready}
           onClick={() => void exportScorm()}
         >
           {k.exportScorm}

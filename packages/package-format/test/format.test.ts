@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { gcm } from '@noble/ciphers/aes.js';
+import { ed25519 } from '@noble/curves/ed25519.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   deriveKey,
@@ -13,14 +14,33 @@ import {
   parseManifest,
   PassphraseError,
   ReadError,
+  createKeyFile,
+  keyIdOf,
+  KeyPassphraseError,
+  openKeyFile,
   seal,
   sha256Hex,
+  SIGNATURE_PATH,
+  SignatureError,
+  toBase64,
   toHex,
+  TRUSTED_KEYS,
+  verifySignature,
   type StoredFile,
+  type TrustedKey,
 } from '../src/index.ts';
+import { testSigningKey } from '../src/test-key.ts';
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const dec = (b: Uint8Array) => new TextDecoder().decode(b);
+/** Light Argon2 costs for keys made in tests. */
+const LIGHT = {
+  name: 'Argon2id' as const,
+  memoryKiB: 1024,
+  iterations: 1,
+  parallelism: 1,
+  salt: 'c2FsdC1zYWx0LXNhbHQ=',
+};
 const ENV = { id: 'demo', title: { en: 'Demo', fr: 'Démo' }, updatedAt: '2026-10-20T00:00:00Z' };
 
 /** Builds a package in memory: stored files by path. */
@@ -30,6 +50,7 @@ async function build(passphrase?: string): Promise<Map<string, Uint8Array>> {
     producer: 'test',
     environment: ENV,
     passphrase,
+    signingKey: await testSigningKey(),
   });
   const out: StoredFile[] = [];
   out.push(await p.add('index.html', enc('<!doctype html>'), false));
@@ -117,7 +138,14 @@ describe('integrity manifest', () => {
       files: [{ ...ok.files[0], path: 'Quick start - Démarrage rapide.pdf' }],
     };
     expect(() => parseManifest(JSON.stringify(accented))).not.toThrow();
-    for (const path of ['../x', '/etc/passwd', 'a/../../b', 'evx-manifest.json', 'a\\b'])
+    for (const path of [
+      '../x',
+      '/etc/passwd',
+      'a/../../b',
+      'evx-manifest.json',
+      'evx-manifest.sig',
+      'a\\b',
+    ])
       expect(() =>
         parseManifest(JSON.stringify({ ...ok, files: [{ ...ok.files[0], path }] })),
       ).toThrow(ManifestError);
@@ -147,6 +175,69 @@ describe('integrity manifest', () => {
   });
 });
 
+describe('signatures', () => {
+  it('signs the manifest; readers trust only their own keys and refuse any change', async () => {
+    const files = await build();
+    const r = await reader(files);
+    expect(r.signer.id).toBe((await testSigningKey()).keyId);
+    expect(TRUSTED_KEYS.some((k) => k.id === r.signer.id && k.test)).toBe(true);
+
+    const reason = async (f: Map<string, Uint8Array>, trusted?: TrustedKey[]) => {
+      const e = await PackageReader.open(
+        async (p) => {
+          const b = f.get(p);
+          if (!b) throw new Error('missing');
+          return b;
+        },
+        { trusted },
+      ).catch((x: unknown) => x);
+      expect(e).toBeInstanceOf(SignatureError);
+      return (e as SignatureError).reason;
+    };
+    // Unsigned.
+    const unsigned = new Map(files);
+    unsigned.delete(SIGNATURE_PATH);
+    expect(await reason(unsigned)).toBe('unsigned');
+    // A manifest changed after signing (say, a file's hash replaced to match an edit).
+    const edited = new Map(files);
+    const text = dec(files.get(MANIFEST_PATH)!).replace('"producer": "test"', '"producer": "me"');
+    edited.set(MANIFEST_PATH, enc(text));
+    expect(await reason(edited)).toBe('invalid');
+    // A key the reader does not trust: re-signed by someone else's key.
+    const other = await openKeyFile(
+      JSON.stringify((await createKeyFile('Someone else', 'not-evactis-key-1', LIGHT)).file),
+      'not-evactis-key-1',
+    );
+    const resigned = new Map(files);
+    resigned.set(SIGNATURE_PATH, other.sign(files.get(MANIFEST_PATH)!));
+    expect(await reason(resigned)).toBe('unknown-key');
+    // The same key with a forged id is still refused.
+    const sig = JSON.parse(dec(resigned.get(SIGNATURE_PATH)!)) as { keyId: string };
+    sig.keyId = r.signer.id;
+    resigned.set(SIGNATURE_PATH, enc(JSON.stringify(sig)));
+    expect(await reason(resigned)).toBe('invalid');
+    // A build that does not trust the test key (a release build) refuses the package.
+    expect(await reason(files, [])).toBe('unknown-key');
+    expect(await reason(new Map([...files, [SIGNATURE_PATH, enc('{')]]))).toBe('invalid');
+  }, 30_000);
+
+  it('key files open only with their passphrase and are never stored in clear', async () => {
+    const { file, trusted } = await createKeyFile('Evactis test', 'a long passphrase', LIGHT);
+    const text = JSON.stringify(file);
+    expect(trusted.id).toBe(await keyIdOf(fromBase64(trusted.publicKey)));
+    await expect(openKeyFile(text, 'a wrong passphrase')).rejects.toBeInstanceOf(
+      KeyPassphraseError,
+    );
+    const key = await openKeyFile(text, 'a long passphrase');
+    const m = enc('{"x":1}\n');
+    expect(verifySignature(m, key.sign(m), [trusted]).label).toBe('Evactis test');
+    await expect(createKeyFile('x', 'too short', LIGHT)).rejects.toThrow(/12 characters/);
+    await expect(openKeyFile('{"format":"x"}', 'a long passphrase')).rejects.toThrow(
+      /not a package signing key/,
+    );
+  }, 30_000);
+});
+
 describe('passphrase encryption', () => {
   it('stores content as numbered blobs; names only in the encrypted index', async () => {
     const files = await build('correct horse battery');
@@ -156,6 +247,7 @@ describe('passphrase encryption', () => {
       'content/000002.bin',
       'content/index.bin',
       'evx-manifest.json',
+      'evx-manifest.sig',
       'index.html',
     ]);
     const text = [...files.values()].map(dec).join('');
@@ -225,6 +317,13 @@ describe('cross-implementation vector', () => {
       nonce: string;
       plain: string;
       blob: string;
+      signing: {
+        seed: string;
+        publicKey: string;
+        keyId: string;
+        manifest: string;
+        signature: string;
+      };
     };
     const key = await deriveKey(v.passphrase, v.kdf);
     expect(toHex(key)).toBe(v.key);
@@ -233,5 +332,24 @@ describe('cross-implementation vector', () => {
     const blob = new Uint8Array([...nonce, ...body]);
     expect(toHex(blob)).toBe(v.blob);
     expect(dec(await open(key, v.name, blob))).toBe(v.plain);
+
+    // Signatures: the same message prefix and key id in both readers.
+    const s = v.signing;
+    const pub = fromBase64(s.publicKey);
+    const seed = Uint8Array.from(s.seed.match(/../g)!, (h) => parseInt(h, 16));
+    expect(toBase64(ed25519.getPublicKey(seed))).toBe(s.publicKey);
+    expect(await keyIdOf(pub)).toBe(s.keyId);
+    const prefixed = enc(`EVACTIS 3DWORKFLOW package manifest v1\n${s.manifest}`);
+    expect(toBase64(ed25519.sign(prefixed, seed))).toBe(s.signature);
+    const file = enc(
+      JSON.stringify({
+        format: 'evactis-3dworkflow-signature',
+        alg: 'Ed25519',
+        keyId: s.keyId,
+        signature: s.signature,
+      }),
+    );
+    const trusted = [{ id: s.keyId, label: 'vector', publicKey: s.publicKey }];
+    expect(verifySignature(enc(s.manifest), file, trusted).id).toBe(s.keyId);
   });
 });

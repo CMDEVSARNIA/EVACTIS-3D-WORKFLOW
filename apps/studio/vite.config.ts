@@ -4,6 +4,7 @@ import { cpSync, existsSync, readFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { cspPlugin } from '../../tools/guardrail/csp.mjs';
+import { releaseKeys } from '../../tools/release-keys.mjs';
 
 const VIEWER = resolve(__dirname, '../../packages/viewer');
 /** Served at ./<key>/: the module player (files.json lists it) and the classic one. */
@@ -48,7 +49,7 @@ const player = (): Plugin => ({
 export default defineConfig({
   base: './',
   clearScreen: false,
-  plugins: [react(), tailwindcss(), cspPlugin({ localFiles: true }), player()],
+  plugins: [releaseKeys(), react(), tailwindcss(), cspPlugin({ localFiles: true }), player()],
   server: { host: '127.0.0.1', port: 1420, strictPort: true },
   // A desktop app loads its bundle from disk: one large chunk is fine.
   build: { target: 'es2022', assetsInlineLimit: 0, sourcemap: false, chunkSizeWarningLimit: 4096 },

@@ -6,6 +6,7 @@
  * readable. `finish()` returns the index and the manifest, which list everything.
  */
 import { deriveKey, newKdf, seal, sha256Hex, type KdfParams } from './crypto.ts';
+import { SIGNATURE_PATH, type SigningKey } from './sign.ts';
 import {
   FORMAT,
   FORMAT_VERSION,
@@ -31,6 +32,8 @@ export interface PackerOptions {
   kiosk?: boolean;
   /** A public web demo: the host names it opens at (see PackageManifest.demo). */
   demo?: { hosts: string[] };
+  /** Signs the manifest (ADR 0030); readers refuse unsigned packages. */
+  signingKey: SigningKey;
   /** Encrypts the environment's files when set (never stored anywhere). */
   passphrase?: string;
   onKeyProgress?: (fraction: number) => void;
@@ -67,7 +70,8 @@ export class Packer {
    * encrypted package; others (player, quick start, README) are stored as they are.
    */
   async add(path: string, data: Uint8Array, content = true): Promise<StoredFile> {
-    if (path === MANIFEST_PATH || path === INDEX_PATH) throw new Error(`Reserved name ${path}`);
+    if (path === MANIFEST_PATH || path === SIGNATURE_PATH || path === INDEX_PATH)
+      throw new Error(`Reserved name ${path}`);
     let stored: StoredFile = { path, data };
     if (this.key && content) {
       const blob = `content/${String(this.next++).padStart(6, '0')}.bin`;
@@ -83,7 +87,10 @@ export class Packer {
     this.files.push({ path: f.path, size: f.data.length, sha256: await sha256Hex(f.data) });
   }
 
-  /** The encrypted index (if any) and the manifest: store both, the manifest last. */
+  /**
+   * The encrypted index (if any), the manifest and its signature: store all three, the
+   * manifest and signature last.
+   */
   async finish(): Promise<{ files: StoredFile[]; manifest: PackageManifest }> {
     const out: StoredFile[] = [];
     if (this.key) {
@@ -107,10 +114,9 @@ export class Packer {
       encryption: this.kdf ? { cipher: 'AES-256-GCM', kdf: this.kdf, index: INDEX_PATH } : null,
       files: [...this.files].sort((a, b) => (a.path < b.path ? -1 : 1)),
     };
-    out.push({
-      path: MANIFEST_PATH,
-      data: new TextEncoder().encode(JSON.stringify(manifest, null, 2) + '\n'),
-    });
+    const bytes = new TextEncoder().encode(JSON.stringify(manifest, null, 2) + '\n');
+    out.push({ path: MANIFEST_PATH, data: bytes });
+    out.push({ path: SIGNATURE_PATH, data: o.signingKey.sign(bytes) });
     return { files: out, manifest };
   }
 }

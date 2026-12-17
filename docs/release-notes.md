@@ -39,7 +39,8 @@ anywhere.
   phone, tablet, desktop and kiosk sizes.
 - Delivery in every form: per-facility installer, `.evx` file, portable folder,
   intranet, browser folder, single HTML file, SCORM; optional passphrase encryption;
-  every file checked before it is shown.
+  every file checked before it is shown; every package signed with Evactis's offline key
+  and refused if unsigned or changed.
 - Works with the keyboard alone, including placing scenes, hotspots and equipment.
 - Fits the window: resizable side panels, interface size (A− / A+), a slim project bar,
   and a full-screen button (or F11).

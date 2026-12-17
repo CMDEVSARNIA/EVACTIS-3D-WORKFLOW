@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { releaseKeys } from '../../../tools/release-keys.mjs';
 
 /**
  * The classic player for packages opened from disk (browser folder, single HTML file):
@@ -11,6 +12,7 @@ export default defineConfig({
   root: __dirname,
   base: './',
   publicDir: false,
+  plugins: [releaseKeys()],
   build: {
     target: 'es2022',
     outDir: resolve(__dirname, '../player-classic-dist'),

@@ -1,4 +1,5 @@
 import { IntegrityError, PackageReader, PassphraseError } from '@evactis-3dworkflow/package-format';
+import { testSigningKey } from '@evactis-3dworkflow/package-format/test-key';
 import { describe, expect, it } from 'vitest';
 import { demoEnvironment } from '../../demo-facility/src/environment.ts';
 import {
@@ -26,6 +27,7 @@ async function build(over: Partial<DeliveryInput>) {
       createdAt: '2026-10-20T12:00:00.000Z',
       readAsset: async (p) => enc.encode(`asset ${p}`),
       quickStart: enc.encode('%PDF-test'),
+      signingKey: await testSigningKey(),
       ...over,
     },
     {
@@ -55,6 +57,19 @@ const reader = (zip: Uint8Array, alter?: string) => {
 
 // Argon2id (64 MiB) runs several times per test: slow under a parallel test run.
 describe('delivery packages', { timeout: 60_000 }, () => {
+  it('signs every package; a reader that does not trust the key refuses it', async () => {
+    const { out } = await build({});
+    const entries = new Map(unzip(out.get('Riverside.evx')!).map((e) => [e.name, e.data]));
+    expect(entries.has('evx-manifest.sig')).toBe(true);
+    const read = async (p: string) => {
+      const d = entries.get(p);
+      if (!d) throw new Error('missing');
+      return d;
+    };
+    expect((await PackageReader.open(read)).signer.id).toBe((await testSigningKey()).keyId);
+    await expect(PackageReader.open(read, { trusted: [] })).rejects.toThrow(/does not trust/);
+  });
+
   it('an encrypted .evx refuses a wrong passphrase and opens with the right one', async () => {
     const { out } = await build({ passphrase: PASS });
     expect([...out.keys()]).toEqual(['Riverside.evx']);

@@ -27,6 +27,7 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { writeInstallGuides } from './install-guide.mjs';
+import { MARKER } from './release-keys.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SUMS = 'SHA256SUMS.txt';
@@ -116,6 +117,19 @@ export async function buildKit(o) {
       )
     : [];
   if (others.length) missing.push(`(installers of another version: ${others.join(', ')})`);
+  // A delivery kit: every program must be a release build that trusts only Evactis's
+  // package keys, never the CI test key (ADR 0030).
+  if (!o.testSigned)
+    for (const dir of [o.installers, o.siteWindows, o.siteLinux]) {
+      const marker = join(dir, MARKER);
+      if (!existsSync(marker)) {
+        missing.push(`${marker} (build with -Release / EVX_RELEASE=1)`);
+        continue;
+      }
+      const m = JSON.parse(readFileSync(marker, 'utf8'));
+      if (m.release !== true || !m.keys?.length || m.keys.some((k) => k.test))
+        missing.push(`${marker}: not a release build (it trusts the test package key)`);
+    }
   if (missing.length)
     throw new KitError(`The release kit is incomplete:\n  ${missing.join('\n  ')}`);
 

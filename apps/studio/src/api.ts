@@ -206,6 +206,9 @@ const tauriApi = {
   /** Save dialog for an export; returns the chosen path (now writable by writeExport). */
   pickSave: (title: string, defaultName: string, filter: string, extension: string) =>
     invoke<string | null>('pick_save', { title, defaultName, filter, extension }),
+  /** Picks Evactis's package signing key file (its text; the path is not kept). */
+  pickSigningKey: (title: string, filter: string) =>
+    invoke<{ name: string; text: string } | null>('pick_signing_key', { title, filter }),
   /** Folder dialog for a multi-file export. */
   pickExportFolder: (title: string) => invoke<string | null>('pick_export_folder', { title }),
   /** Writes an export to a path the user chose (raw bytes, no base64). */

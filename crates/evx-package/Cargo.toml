@@ -1,6 +1,6 @@
 [package]
 name = "evx-package"
-description = "Reads EVACTIS 3DWORKFLOW delivery packages (.evx): integrity manifest, Argon2id + AES-256-GCM decryption in memory. No network code."
+description = "Reads EVACTIS 3DWORKFLOW delivery packages (.evx): Ed25519-signed integrity manifest, Argon2id + AES-256-GCM decryption in memory. No network code."
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -11,6 +11,7 @@ publish.workspace = true
 aes-gcm = { version = "=0.10.3", default-features = false, features = ["aes", "alloc"] }
 argon2 = { version = "=0.5.3", default-features = false, features = ["alloc"] }
 base64 = "=0.22.1"
+ed25519-dalek = { version = "=2.2.0", default-features = false, features = ["zeroize"] }
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "=0.10.9"
