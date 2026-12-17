@@ -62,7 +62,11 @@ jobs:
       - name: Verify signatures
         shell: pwsh
         run: |
-          Get-ChildItem out/installers/* | ForEach-Object {
+          # Programs only: the folder also holds package-keys.json (ADR 0030), which is
+          # not a program and cannot carry a signature.
+          $programs = @(Get-ChildItem out/installers/* -Include *.exe, *.msi)
+          if ($programs.Count -lt 7) { throw "expected 7 installers, found $($programs.Count)" }
+          $programs | ForEach-Object {
             $s = Get-AuthenticodeSignature $_.FullName
             Write-Host "$($_.Name): $($s.Status) — $($s.SignerCertificate.Subject)"
             if (-not $s.SignerCertificate) { throw "$($_.Name) is not signed" }

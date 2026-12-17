@@ -17,6 +17,9 @@ const rendered = join(repo, 'target/e2e-showcase-render');
 const playerDir = join(repo, 'packages/viewer/player-dist');
 const shell = process.platform === 'win32';
 
+// This scratch folder belongs to the fixture: start it empty, whatever an earlier run or a
+// restored CI cache left there (the renderer refuses a non-empty folder it did not make).
+rmSync(rendered, { recursive: true, force: true });
 execFileSync(
   process.execPath,
   [join(repo, 'packages/showcase/src/generate.ts'), '--quick', '--out', rendered],
